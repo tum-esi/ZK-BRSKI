@@ -1,0 +1,952 @@
+/*
+*  Author: Marco Calipari
+*  Model Name: BRSKI.spthy
+*  Status: DEVELOPMENTAL
+*
+*  Comments: Tamarin model for the formal verification of the BRSKI protocol
+*  based on the RFC 8995 and the NIST paper 
+
+
+    Last Edit: 7/11/2023
+*/
+
+// OPTIMIZED PROOF
+
+
+theory BRSKI_provisional_accept_WithCryptoTLS
+
+
+begin
+builtins: signing,hashing,asymmetric-encryption,symmetric-encryption
+
+/* Based on the NIST Paper, PRF and KeyGen are hash functions, so we treated as such */
+functions: PRF/1,KeyGen/1, sameValue/2
+equations:  
+    PRF(x.1) = h(x.1),
+    KeyGen(x.1) = h(x.1),
+    sameValue(x.1, x.1) = true
+
+   
+/*  
+    Model for the PKI.
+
+    We will need to PKI in BRSKI for sure:
+        One for the IDevID certificates(Manufacturer side)
+        One for the LDevID certificates(Site specific side)
+*/
+
+
+
+
+/* Channel rules */
+ 
+rule ChanOut_S[color=#9999e6]:
+        [ Out_S($A,$B,x) ]
+      --[ ChanOut_S($A,$B,x) ]->
+        [ Sec($A,$B,x) ]
+
+rule ChanIn_S[color=#9999e6]:
+        [ Sec($A,$B,x) ]
+      --[ ChanIn_S($A,$B,x) ]->
+        [ In_S($A,$B,x) ] 
+
+
+
+// Fixed: We have now two CA, one for the domain and one for the manufacturer
+rule Domain_Credentials[color=#FFC000]: 
+    [ 
+        Fr(~privateKey)
+    ]
+    --[ 
+        Register_Domain($Device),
+        OnlyOnce(<'DomainRegister', <~privateKey , pk(~privateKey)>>)
+    ]->
+    [ 
+        !PrivateKeyAssociation_Domain($Device , ~privateKey),
+        !PublicKeyAssociation_Domain($Device , pk(~privateKey)),
+        Out(pk(~privateKey))
+    ]
+
+    rule ManufacturerCredentials[color=#ADD8E6]:
+    [ 
+        Fr(~privateKey)
+    ]
+    --[ 
+        Register_Manuf($Device),
+        OnlyOnce(<'ManufRegister', <~privateKey , pk(~privateKey)>>)
+    ]->
+    [ 
+        !PrivateKeyAssociation_Manuf($Device , ~privateKey),
+        !PublicKeyAssociation_Manuf($Device , pk(~privateKey)),
+        Out(pk(~privateKey))
+    ]
+
+rule Reveal_secret_Domain:
+    [ 
+        !PrivateKeyAssociation_Domain($Device , ~privateKey)
+    ]
+    --[ Reveal_Domain($Device) ]->
+    [ 
+        Out(~privateKey)
+    ]
+
+rule Reveal_secret_Manu:
+    [ 
+        !PrivateKeyAssociation_Manuf($Device , ~privateKey)
+    ]
+    --[ Reveal_Manuf($Device) ]->
+    [ 
+        Out(~privateKey)
+    ]   
+
+
+
+rule PMS_Association:
+    [ 
+        Fr(~PMS)
+     ]
+    --[ GeneratePMS($A , $B , ~PMS)
+         ]->
+    [ 
+        PMS_Association($A , $B, ~PMS)
+     ]
+
+rule PMS_Reveal:
+    [ 
+        PMS_Association($A , $B, ~PMS)
+     ]
+    --[ RevealPMS($Identity) ]->
+    [ 
+        Out(~PMS)
+     ]
+
+rule Setup_Of_CA_Domain:
+    [ 
+        !PrivateKeyAssociation_Domain($CA_Domain , ~privateKeyCA_Domain),
+        !PublicKeyAssociation_Domain($CA_Domain , publicKeyCA_Domain)
+    ]
+    --[ CA_Setup_Domain($CA_Domain),
+        OnlyOnce(<'CADomain',$CA_Domain>)
+    ]->
+    [ 
+        
+        !CA_Domain($CA_Domain , publicKeyCA_Domain ,~privateKeyCA_Domain)
+    ]
+ 
+rule Setup_Of_CA_Manuf:
+    [ 
+        !PrivateKeyAssociation_Manuf($CA_Manuf , ~privateKeyCA_Manuf),
+        !PublicKeyAssociation_Manuf($CA_Manuf , publicKeyCA_Manuf)
+    ]
+    --[ CA_Setup_Manuf($CA_Manuf),
+        OnlyOnce(<'CAManuf',$CA_Manuf>)
+        ]->
+    [ 
+    
+        !CA_Manuf($CA_Manuf , publicKeyCA_Manuf , ~privateKeyCA_Manuf)
+    ]
+ 
+
+rule IssueCertificate_Domain[color=#FFC000]:
+
+    let
+        certificateBody = < $Identity , pk(~privateKeyIdentity)>        
+    in
+    [
+        !CA_Domain($CA_Domain , publicKeyCA_Domain , ~privateKeyCA_Domain ),
+        !PrivateKeyAssociation_Domain($Identity , ~privateKeyIdentity)
+    ]
+    --[IssueCertificateDomain($Identity)]->
+    [
+        !IssueCertificate_Domain($Identity , <certificateBody, sign(certificateBody, ~privateKeyCA_Domain)>)
+    ]
+
+rule IssueCertificate_Manuf[color=#ADD8E6]:
+    let
+        certificateBody = < $Identity , pk(~privateKeyIdentity)>  
+    in
+    [
+        !CA_Manuf($CA_Manuf , publicKeyCA_Manuf , ~privateKeyCA_Manuf),
+        !PrivateKeyAssociation_Manuf($Identity , ~privateKeyIdentity)
+    ]
+    --[IssueCertificateManuf($Identity)]->
+    [
+        !IssueCertificate_Manuf($Identity , < certificateBody, sign(certificateBody, ~privateKeyCA_Manuf)>)
+    ]
+
+
+/* 
+                                                         Modelling assumptions
+
+    1) The registrar can get knowledge of the Manufacturer CA certificate via an OOB registration. Same for the MASA regarding the domain CA certificate
+    2) We assume that there is only one MASA to be contacted, and we do not need to specifiy the address of the MASA in the PVR. This can be chnaged in the future.
+    3) We assume that the masa holds a list of all the pledges that belongs to the manufacturer. This can change in the future.
+    4) We will model the artifacts as follows:
+
+            - Certificate = (Identity , Public key) + hash(Identitiy) => In Tamarin this is made with the built in sign function.
+            - Pledge Voucher Request(PVR)  = (Serial Number of the pledge , cetificate of the registrar we want to join, ~NonceVoucher) , signed by the pledge
+            - Registrar Voucher Request(RVR) = (Certificate of the registrar , PVR) , signed by the registrar,
+            - Voucher = (Certificate of the registrar , PVR , signed by the MASA)
+    
+    5) The communication between the MASA and the Registrar are via a regular TLS connection. We will model this as a Tamarin Scure Channel. Because the details are
+        Out of the scope of this model. 
+
+*/
+
+
+
+
+
+rule PledgeSetup:
+    [ 
+        
+        /************************************/
+        /* IDevID Credentials */
+        /************************************/
+        !PrivateKeyAssociation_Manuf($Pledge, ~privateKeyPledge),
+        !IssueCertificate_Manuf($Pledge, IDevID_Pledge),
+        /************************************/
+        /* Trust anchor IDevID */
+        /************************************/
+        !PublicKeyAssociation_Manuf($CA_Manuf , publicKeyCA_Manuf),
+    
+        !PublicKeyAssociation_Manuf($MASA, publicKeyMASA)
+
+    ]
+    --[ 
+        PledgeSetup($Pledge),
+        OnlyOnce(<'Pledge',$Pledge>)
+    ]->
+    [ 
+        Pledge_State_0($Pledge  , ~privateKeyPledge, publicKeyMASA,
+            IDevID_Pledge, publicKeyCA_Manuf ,'PledgeSetup')    
+    ]
+
+rule RegistrarSetup:
+    [ 
+        /************************************/
+        /* LDevID Credentials */
+        /************************************/
+        !PrivateKeyAssociation_Domain($Registrar, ~privateKeyRegistrar),
+        !IssueCertificate_Domain($Registrar, RegistrarCertificate),
+
+        /************************************/
+        /* CA certificates */
+        /************************************/
+        !PublicKeyAssociation_Manuf($CA_Manuf, publicKeyCA_Manuf) ,
+        !PublicKeyAssociation_Domain($CA_Domain, publicKeyCA_Domain)
+
+        // TOREVIEW: Reduntant, and the pubKey of the pledge can be learned by the certificate
+        //------------------------------------
+    
+        
+        
+        //!PublicKeyAssociation_Manuf($Pledge, publicKeyPledge), // We already get the certificate, we can skip this
+    ]
+    --[ 
+        RegistrarSetup($Registrar),
+        OnlyOnce(<'Registrar',$Registrar>)
+    ]->
+    [ 
+        Registrar_State_0($Registrar  , ~privateKeyRegistrar, 
+            publicKeyCA_Domain , publicKeyCA_Manuf, RegistrarCertificate,  'RegistrarSetup')
+    ]
+
+
+rule MasaSetup:
+    [ 
+        !PrivateKeyAssociation_Manuf($MASA, ~privateKeyMASA),
+        !PublicKeyAssociation_Manuf($MASA, publicKeyMASA),
+
+        /* !PublicKeyAssociation_Manuf($Pledge, publicKeyPledge),       We already get the certificate, we can skip this
+        !PublicKeyAssociation_Domain($Registrar, publicKeyRegistrar), */
+
+       
+        !PublicKeyAssociation_Manuf($CA_Manuf, publicKeyCA_Manuf) ,
+        !PublicKeyAssociation_Domain($CA_Domain, publicKeyCA_Domain)
+
+        //!IssueCertificate_Domain($Registrar, RegistrarCertificate), We already get the certificate. We can skip this
+       
+    ]
+    --[ 
+        MasaSetup($MASA),
+        OnlyOnce(<'MASA',$MASA>)
+    ]->
+    [ 
+        MASA_State_0($MASA , ~privateKeyMASA, publicKeyCA_Manuf, 
+            publicKeyCA_Domain , 'MASASetup')
+    ]
+
+
+
+
+rule pledgeSendClientHello_P1:
+
+    [ 
+        Fr(~NoncePledge),
+        Fr(~SID),
+        Fr(~PayloadPledge),
+       
+        Pledge_State_0($Pledge  , ~privateKeyPledge, publicKeyMASA,
+            IDevID_Pledge, publicKeyCA_Manuf ,'PledgeSetup')            
+    ]
+    --[
+        RunningC($Pledge , $Registrar , 'client', '1'),
+        FinishSendPledgeHello()
+    ]->
+    [ 
+        Pledge_State_1($Pledge  , ~privateKeyPledge, publicKeyMASA,
+            IDevID_Pledge, publicKeyCA_Manuf , ~NoncePledge, ~PayloadPledge, ~SID,   'SentClientHello'),
+
+        Out(<$Pledge , ~NoncePledge , ~SID, ~PayloadPledge,'1' , 'ClientHello'>)
+    ]
+
+
+
+
+rule registrarReceivesPledgeHello_R1:
+    let
+        pledgeHelloFromTheChannel = <$Pledge , ~NoncePledge ,~SID, PayloadPledge,'1' , 'ClientHello'>
+       
+        //MACROS OK
+    in
+    [ 
+        In(pledgeHelloFromTheChannel),
+
+        Registrar_State_0($Registrar  , ~privateKeyRegistrar, 
+            publicKeyCA_Domain , publicKeyCA_Manuf, RegistrarCertificate,  'RegistrarSetup')
+    ]
+    --[ 
+        CommitS($Registrar , $Pledge, 'server', '1') ,
+        FinishPledgeHello()
+    ]->
+    [ 
+        Registrar_State_1($Registrar  , ~privateKeyRegistrar, 
+            publicKeyCA_Domain , publicKeyCA_Manuf, RegistrarCertificate, $Pledge , 
+            ~NoncePledge, ~SID, PayloadPledge,   'RecvClientHello')
+    ]
+   
+
+
+rule registrarSendsRegistrarHello_R2:
+    [ 
+        Fr(~NonceRegistrar),
+        Fr(~RegistrarPayload),
+  
+        Registrar_State_1($Registrar  , ~privateKeyRegistrar, 
+            publicKeyCA_Domain , publicKeyCA_Manuf, RegistrarCertificate, PledgeIdentitiyFromTheChannel , 
+            ~NoncePledge, ~SID, PayloadPledge,   'RecvClientHello')
+    ] 
+
+        
+    
+    --[ 
+        RunningS($Registrar , $Pledge, 'server', '2'),
+        FinishRegHello()
+       
+     ]->
+    [ 
+        Registrar_State_2($Registrar  , ~privateKeyRegistrar, 
+            publicKeyCA_Domain , publicKeyCA_Manuf, RegistrarCertificate, PledgeIdentitiyFromTheChannel , 
+            ~NoncePledge, ~SID, PayloadPledge,~NonceRegistrar, ~RegistrarPayload, 'SentServerHello'),
+            // OOB REGISTRATION OF THE Registrar
+       
+
+        Out(<$Registrar , ~NonceRegistrar, ~SID, ~RegistrarPayload , RegistrarCertificate, '2'>)
+    ]  
+
+rule pledgeReceivesRegistrarHello_P2:
+    let
+        registrarHelloFromTheChannelAndCertificate = <$Registrar , ~NonceRegistrar, SID_C, ~RegistrarPayload , RegistrarCertificate, '2'>
+    in
+    [ 
+        In(<registrarHelloFromTheChannelAndCertificate>),
+
+        Pledge_State_1($Pledge  , ~privateKeyPledge, publicKeyMASA,
+            IDevID_Pledge, publicKeyCA_Manuf , ~NoncePledge, ~PayloadPledge, ~SID,   'SentClientHello')
+    ]
+    --[ 
+        ProvisionalAccept($Registrar, RegistrarCertificate),
+        CommitC($Pledge , $Registrar, 'client', '2'),
+        Eq(sameValue(~SID , SID_C),true),
+        FinishRecvRegHello()
+        
+     ]->
+    [ 
+        Pledge_State_2($Pledge  , ~privateKeyPledge, publicKeyMASA,
+            IDevID_Pledge, publicKeyCA_Manuf , ~NoncePledge, ~PayloadPledge, ~SID,
+                $Registrar , RegistrarCertificate, 
+                    ~NonceRegistrar ,  'RecvServerHello')
+    ]
+
+rule pledgeComputesTLSKeysAndSendsIt_P3: //Fix: Consider to delete macros, and use facts for the generation. 
+    let
+       
+        sharedSecretPledge = PRF(<~PMS , ~NoncePledge , ~NonceRegistrar>)
+        sessionKeyPledge = KeyGen(<$Pledge , ~NoncePledge , ~NonceRegistrar , sharedSecretPledge>)
+        challangeForSessionKeyPledge = PRF(<sharedSecretPledge , $Pledge , $Registrar ,~NoncePledge  , ~SID , ~PayloadPledge>)
+
+        /* We create the message to send to the registrar */
+        publicKeyRegistrar = snd(fst(RegistrarCertificate))
+        pmsEncrypted = aenc{~PMS}publicKeyRegistrar
+        challangeEncrypted = senc{challangeForSessionKeyPledge}sessionKeyPledge
+    in
+    [ 
+        PMS_Association($Pledge , $Registrar , ~PMS),
+        Pledge_State_2($Pledge  , ~privateKeyPledge, publicKeyMASA,
+            IDevID_Pledge, publicKeyCA_Manuf , ~NoncePledge, ~PayloadPledge, ~SID,
+                $Registrar , RegistrarCertificate, 
+                    ~NonceRegistrar ,  'RecvServerHello')
+         
+     ]
+    --[ 
+       
+        RunningC($Pledge , $Registrar , 'client', '3')
+     ]->
+    [ 
+        Pledge_State_3($Pledge  , ~privateKeyPledge, publicKeyMASA,
+            IDevID_Pledge, publicKeyCA_Manuf , ~NoncePledge, ~PayloadPledge, ~SID,
+                $Registrar , RegistrarCertificate, 
+                ~NonceRegistrar , challangeForSessionKeyPledge, 
+                        ~PMS, sharedSecretPledge, sessionKeyPledge, 'ComputeSessionKey'),    
+                        
+        Out(<pmsEncrypted , challangeEncrypted , IDevID_Pledge , '3'>)
+    ]
+
+
+
+/* If we give the adversary the possibility of revealing the private key. then the adversary can reveal the secret and we are done, because it can 
+create another pms and we cannot do anything to stop it. */
+rule rule_registrarReceivesSessionKeyKey_R3:
+    let
+        /* From The channel */
+        fromTheChannel = <pmsEncrypted , challangeEncrypted , IDevID_Pledge , '3'> 
+        publicKeyRegistrar = snd(fst(RegistrarCertificate))
+        pmsRecv = adec{pmsEncrypted}~privateKeyRegistrar
+        sharedSecret = PRF(< pmsRecv,  ~NoncePledge , ~NonceRegistrar>)
+        sessionKeyPledge = KeyGen(<$Pledge , ~NoncePledge ,  ~NonceRegistrar ,sharedSecret>)
+        
+
+        /* Key Material */
+        
+        
+
+        sessionKeyRegistrar = KeyGen(<$Registrar , ~NoncePledge , ~NonceRegistrar ,sharedSecret>) // *
+        
+
+        challangeRecv = sdec{challangeEncrypted}sessionKeyPledge
+        challangeForSessionKeyRegistrar = PRF(sharedSecret , $Pledge , 
+                                                    $Registrar , ~NoncePledge ,
+                                                        ~SID , PayloadPledge) // *
+
+       
+    in
+    [ 
+        
+        In(fromTheChannel),
+
+        Registrar_State_2($Registrar  , ~privateKeyRegistrar, 
+            publicKeyCA_Domain , publicKeyCA_Manuf, RegistrarCertificate, $Pledge , 
+            ~NoncePledge, ~SID, PayloadPledge,~NonceRegistrar, ~RegistrarPayload, 'SentServerHello')
+            // OOB REGISTRATION OF THE Registrar
+     ]
+    --[ 
+        
+       
+        CommitS($Registrar , $Pledge, 'server', '3') ,
+
+
+        Eq(sameValue(challangeRecv , challangeForSessionKeyRegistrar), true),
+        Eq(verify(snd(IDevID_Pledge), fst(IDevID_Pledge), publicKeyCA_Manuf), true)
+     ]->
+    [ 
+        Registrar_State_3($Registrar  , ~privateKeyRegistrar, 
+                            publicKeyCA_Domain , publicKeyCA_Manuf, RegistrarCertificate, $Pledge , IDevID_Pledge,
+                            ~NoncePledge, ~SID, PayloadPledge,~NonceRegistrar, ~RegistrarPayload, sessionKeyRegistrar, sessionKeyPledge, challangeForSessionKeyRegistrar, sharedSecret, 'RegComputedKeyMaterial' )
+        
+     ]
+
+rule rule_registrarSendsChallange_R4:
+
+    let
+        encryptedChallangeForPledge = senc{challangeForSessionKeyRegistrar}sessionKeyPledge   
+        
+    in
+
+    [ 
+        Registrar_State_3($Registrar  , ~privateKeyRegistrar, 
+            publicKeyCA_Domain , publicKeyCA_Manuf, RegistrarCertificate, $Pledge , IDevID_Pledge,
+            ~NoncePledge, ~SID, PayloadPledge,~NonceRegistrar, ~RegistrarPayload, sessionKeyRegistrar, sessionKeyPledge, challangeForSessionKeyRegistrar, sharedSecret, 'RegComputedKeyMaterial' )
+
+
+    ]
+    --[ 
+        RunningS($Registrar , $Pledge, 'server', '4'),
+        FinishRegSendChallange(),
+        Secret_challange(encryptedChallangeForPledge)
+     ]->
+    [ 
+        Out(<encryptedChallangeForPledge , '4'>),
+        Registrar_State_4($Registrar  , ~privateKeyRegistrar, 
+            publicKeyCA_Domain , publicKeyCA_Manuf, RegistrarCertificate, $Pledge ,IDevID_Pledge, 
+            ~NoncePledge, ~SID, PayloadPledge,~NonceRegistrar, ~RegistrarPayload, sessionKeyRegistrar, sessionKeyPledge, challangeForSessionKeyRegistrar, sharedSecret, 'RegComputedKeyMaterial' )
+     ]
+
+
+/* We still need to verify the registrar, this is probably why we have the attack */
+
+rule PledgeReceivesTheChallange_P4:
+    let
+        ChallangeFromRegistrar = <encryptedChallangeForPledge , '4'>
+
+        sessionKeyRegistrar = KeyGen($Registrar , ~NoncePledge , ~NonceRegistrar , PRF(<~PMS, ~NoncePledge , ~NonceRegistrar>))
+        challangeFromTheReg = sdec{encryptedChallangeForPledge}sessionKeyPledge
+    in
+    [ 
+        In(ChallangeFromRegistrar),
+
+        Pledge_State_3($Pledge  , ~privateKeyPledge, publicKeyMASA,
+            IDevID_Pledge, publicKeyCA_Manuf , ~NoncePledge, ~PayloadPledge, ~SID,
+                $Registrar , RegistrarCertificate, 
+                ~NonceRegistrar , challangeForSessionKeyPledge, 
+                        ~PMS, sharedSecretPledge, sessionKeyPledge, 'ComputeSessionKey')    
+     ]
+    --[ 
+        Eq(sameValue(challangeFromTheReg , challangeForSessionKeyPledge), true),
+
+        CommitC($Pledge , $Registrar , 'client', '4'),
+        FinishPledgeVerifiyChallange()
+     ]->
+    [ 
+        Pledge_State_4($Pledge  , ~privateKeyPledge, publicKeyMASA,
+        IDevID_Pledge, publicKeyCA_Manuf , ~NoncePledge, ~PayloadPledge, ~SID,
+            $Registrar , RegistrarCertificate, 
+            ~NonceRegistrar , challangeForSessionKeyPledge, 
+                    ~PMS, sharedSecretPledge, sessionKeyPledge, 'VerifiedChallange')    
+     ]
+
+rule PledgeSendsPLedgeVoucherRequest_P5:
+
+    let
+        PVR = < $Pledge,  ~NonceVoucher , RegistrarCertificate> 
+        PVR_Signature = sign{PVR}~privateKeyPledge
+
+        SignedPVR = <PVR,PVR_Signature, 'PVR'>
+        SentPVR = <SignedPVR, '5'>
+
+    in
+
+    [ 
+        Fr(~NonceVoucher),
+        Pledge_State_4($Pledge  , ~privateKeyPledge, publicKeyMASA,
+            IDevID_Pledge, publicKeyCA_Manuf , ~NoncePledge, ~PayloadPledge, ~SID,
+                $Registrar , RegistrarCertificate, 
+                ~NonceRegistrar , challangeForSessionKeyPledge, 
+                        ~PMS, sharedSecretPledge, sessionKeyPledge, 'VerifiedChallange')    
+         ]
+    --[ 
+        RunningC($Pledge , $Registrar, 'client', '5'),       
+        FinishPledgeSendsVoucherRequest()
+
+     ]->
+    [ 
+        Pledge_State_5($Pledge  , ~privateKeyPledge, publicKeyMASA,
+            IDevID_Pledge, publicKeyCA_Manuf , ~NoncePledge, ~PayloadPledge, ~SID,
+                $Registrar , RegistrarCertificate, 
+                ~NonceRegistrar , challangeForSessionKeyPledge, 
+                        ~PMS, sharedSecretPledge, sessionKeyPledge,~NonceVoucher,SignedPVR ,'sentPVR'),
+
+        Out(SentPVR)
+     ]
+
+rule RegistrarReceivesPledgeVoucherRequestAndMakesRegistrarVoucherRequest_R5:
+
+    let
+        PVR = < $Pledge,  ~NonceVoucher , RegistrarCertificate> 
+        SignedPVR = <PVR,PVR_Signature, 'PVR'>
+        SentPVR = <SignedPVR, '5'>
+        
+        
+        PublicKeyPledge_IdevID = snd(fst(IDevID_Pledge))
+        RegCert_C = snd(snd(PVR))
+        identityPledgePVR = fst(PVR)
+        signatureCertChannel = snd(certificateFromTheChannel)
+
+        bodyRegistrarCert = fst(RegistrarCertificate)
+        IdentitiyRegistrarCert = fst(bodyRegistrarCert)
+        publickeyRegistrarCert = snd(bodyRegistrarCert)
+
+    in
+     	
+    [ 
+        
+
+        Registrar_State_4($Registrar  , ~privateKeyRegistrar, 
+            publicKeyCA_Domain , publicKeyCA_Manuf, RegistrarCertificate, $Pledge ,IDevID_Pledge, 
+            ~NoncePledge, ~SID, PayloadPledge,~NonceRegistrar, ~RegistrarPayload, sessionKeyRegistrar, sessionKeyPledge, challangeForSessionKeyRegistrar, sharedSecret, 'RegComputedKeyMaterial' ),
+        In(SentPVR)
+     ]
+    --[ 
+        CommitS($Registrar , $Pledge , 'server', '5'),
+        
+        /* We verify the PVR*/
+        Eq(verify(PVR_Signature , PVR , PublicKeyPledge_IdevID), true),
+        Eq(sameValue(RegistrarCertificate,RegCert_C), true),
+        Eq(sameValue($Pledge , identityPledgePVR), true),
+        
+        FinishRegistrarRecvPledgeVoucherRequest()
+
+     ]->
+    [ 
+        Registrar_State_5($Registrar  , ~privateKeyRegistrar, 
+                            publicKeyCA_Domain , publicKeyCA_Manuf, RegistrarCertificate, $Pledge ,IDevID_Pledge, 
+                            ~NoncePledge, ~SID, PayloadPledge,~NonceRegistrar, ~RegistrarPayload, sessionKeyRegistrar, sessionKeyPledge, challangeForSessionKeyRegistrar, sharedSecret,
+                            SentPVR, ~NonceVoucher,  'RecvPVR')
+     ]
+
+rule RegistrarSendsRVRToTheMASA_R6:
+
+    let
+
+        RVR = < RegistrarCertificate , SentPVR , ~NonceVoucher , IDevID_Pledge>
+        RVR_Signature = sign{<RegistrarCertificate , SentPVR, ~NonceVoucher>}~privateKeyRegistrar
+
+        signedRVR = <RVR,RVR_Signature , 'RVR','6' >
+    in
+    [ 
+        
+        Registrar_State_5($Registrar  , ~privateKeyRegistrar, 
+                            publicKeyCA_Domain , publicKeyCA_Manuf, RegistrarCertificate, $Pledge ,IDevID_Pledge, 
+                            ~NoncePledge, ~SID, PayloadPledge,~NonceRegistrar, ~RegistrarPayload, sessionKeyRegistrar, sessionKeyPledge, challangeForSessionKeyRegistrar, sharedSecret,
+                            SentPVR, ~NonceVoucher,  'RecvPVR')
+    ]
+    --[
+        RunningR($Registrar , $MASA ,'1'),
+        ChanOut_S($Registrar , $MASA ,RVR),
+        SendRegistrarVoucherRequest(RVR)]->
+    [ 
+        
+        Out_S($Registrar,$MASA,signedRVR),
+        Registrar_State_6($Registrar  , ~privateKeyRegistrar, 
+            publicKeyCA_Domain , publicKeyCA_Manuf, RegistrarCertificate, $Pledge ,IDevID_Pledge, 
+            ~NoncePledge, ~SID, PayloadPledge,~NonceRegistrar, ~RegistrarPayload, sessionKeyRegistrar, sessionKeyPledge, challangeForSessionKeyRegistrar, sharedSecret,
+            SentPVR, ~NonceVoucher,RVR,  'SentRVR')
+        ] 
+
+
+rule MASARecvRVRFromTheRegistrar_M1:	
+    let
+
+    PVR = < $Pledge,  ~NonceVoucher , RegistrarCertificate_C>  
+    SignedPVR = <PVR,PVR_Signature, 'PVR'>
+    SentPVR = <SignedPVR , '5'> 
+    
+  
+    RVR = < RegistrarCertificate , SentPVR , ~NonceVoucher , IDevID_Pledge>
+    signedRVR = <RVR,RVR_Signature , 'RVR','6' >
+   
+
+    
+
+    RegCertificateBody = fst(RegistrarCertificate)
+    RegPubKey = snd(RegCertificateBody)
+    /************************************/
+    /* Old PVR Processing */
+    /************************************/
+    
+    PVR_Identity = fst(PVR)
+    PublicKeyPledge_IdevID = snd(fst(IDevID_Pledge))
+
+        
+
+    in
+    [ 
+        In_S($Registrar,$MASA,signedRVR),
+        MASA_State_0($MASA , ~privateKeyMASA, publicKeyCA_Manuf, 
+            publicKeyCA_Domain , 'MASASetup')
+   
+     ]
+    --[ 
+        CommitM($MASA , $Registrar , '1'),
+        FinishRecvRVR(),
+        Eq(verify(snd(RegistrarCertificate) ,fst(RegistrarCertificate) , publicKeyCA_Domain), true),
+        Eq(verify(snd(IDevID_Pledge), fst(IDevID_Pledge), publicKeyCA_Manuf), true),
+
+        Eq(sameValue(RegistrarCertificate , RegistrarCertificate_C), true), 
+        Eq(sameValue(PVR_Identity , $Pledge), true),
+
+        Eq(verify(RVR_Signature, RVR , RegPubKey),true),
+        Eq(verify(PVR_Signature , PVR , fst(snd(IDevID_Pledge))), true),
+        ChanIn_S($MASA , $Registrar ,signedRVR)
+        
+         ]->
+    [ 
+        MASA_State_1($MASA , ~privateKeyMASA, publicKeyCA_Manuf, 
+            publicKeyCA_Domain , RegistrarCertificate , 
+            SentPVR, ~NonceVoucher, signedRVR, 'RecvRVRMASA')
+
+     ]  
+ 
+
+rule rule_MASASendsVoucher_M2:
+    let
+        
+        Voucher = <~NonceVoucher, $Pledge, publicKeyCA_Domain, SentPVR>
+        VoucherSignature = sign{Voucher}~privateKeyMASA
+        signedVoucher = <Voucher, VoucherSignature, '7'>
+    in
+    [ 
+          
+        MASA_State_1($MASA , ~privateKeyMASA, publicKeyCA_Manuf, 
+            publicKeyCA_Domain , RegistrarCertificate , 
+            SentPVR, ~NonceVoucher, signedRVR, 'RecvRVRMASA')
+    ]
+    --[ 
+
+        RunningR($MASA , $Registrar , '2'),
+        ChanOut_S($Registrar , $MASA ,signedVoucher),
+        FinsihMASA()
+    ]->
+    [ 
+        Out_S($Registrar,$MASA, signedVoucher),
+        MASA_State_2($MASA , ~privateKeyMASA, publicKeyCA_Manuf, 
+            publicKeyCA_Domain , RegistrarCertificate , 
+            SentPVR, ~NonceVoucher, signedRVR,'SentVoucher')
+
+    ]
+
+rule rule_RegistrarReceivesVoucher_R7:
+
+
+
+    [ 
+       
+        In_S($Registrar,$MASA,signedVoucher),
+        Registrar_State_6($Registrar  , ~privateKeyRegistrar, 
+            publicKeyCA_Domain , publicKeyCA_Manuf, RegistrarCertificate, $Pledge ,IDevID_Pledge, 
+            ~NoncePledge, ~SID, PayloadPledge,~NonceRegistrar, ~RegistrarPayload, sessionKeyRegistrar, sessionKeyPledge, challangeForSessionKeyRegistrar, sharedSecret,
+            SentPVR, ~NonceVoucher,RVR,  'SentRVR')
+    ]
+    --[ 
+        CommitM($Registrar , $MASA , '2'),
+        ChanIn_S($MASA , $Registrar ,signedVoucher),
+        RegistrarReceivesVoucher()
+     ]->
+    [ 
+        Registrar_State_7($Registrar  , ~privateKeyRegistrar, 
+            publicKeyCA_Domain , publicKeyCA_Manuf, RegistrarCertificate, $Pledge ,IDevID_Pledge, 
+            ~NoncePledge, ~SID, PayloadPledge,~NonceRegistrar, ~RegistrarPayload, sessionKeyRegistrar, sessionKeyPledge, challangeForSessionKeyRegistrar, sharedSecret,
+            SentPVR, ~NonceVoucher,RVR,signedVoucher, 'RecvSignedVoucher' )
+     ]
+
+
+rule RegistrarForwardsVoucher_R8:
+
+     [   
+        Registrar_State_7($Registrar  , ~privateKeyRegistrar, 
+            publicKeyCA_Domain , publicKeyCA_Manuf, RegistrarCertificate, $Pledge ,IDevID_Pledge, 
+            ~NoncePledge, ~SID, PayloadPledge,~NonceRegistrar, ~RegistrarPayload, sessionKeyRegistrar, sessionKeyPledge, challangeForSessionKeyRegistrar, sharedSecret,
+            SentPVR, ~NonceVoucher,RVR,signedVoucher, 'RecvSignedVoucher' )
+    ]
+     --[ FinishRegistrar(),
+         RunningS($Registrar , $Pledge , 'server','6') ]->
+     [  Out(<signedVoucher, '8' , 'Voucher'>), 
+     Registrar_State_8($Registrar  , ~privateKeyRegistrar, 
+                        publicKeyCA_Domain , publicKeyCA_Manuf, RegistrarCertificate, $Pledge ,IDevID_Pledge, 
+                        ~NoncePledge, ~SID, PayloadPledge,~NonceRegistrar, ~RegistrarPayload, sessionKeyRegistrar, sessionKeyPledge, challangeForSessionKeyRegistrar, sharedSecret,
+                        SentPVR, ~NonceVoucher,RVR,signedVoucher, 'Finish')
+     ]
+
+
+// We still need to finish this
+
+rule PledgeReceivesVoucher_P6:
+    let
+
+        Voucher = <NonceVoucher_C, PledgeID_C, publicKeyCA_Domain, SentPVR >
+        signedVoucher = <Voucher, VoucherSignature, '7'>
+
+        
+        oldPledgeVoucherRequest = snd(snd(snd(fst(Voucher))))
+        RegAgCertificate = fst(fst(agentSignedData))
+        RegPublicKey = snd(fst(RegistrarCertificate))
+        
+        
+
+    in
+    [ 
+        In(signedVoucher),
+        Pledge_State_5($Pledge  , ~privateKeyPledge, publicKeyMASA,
+            IDevID_Pledge, publicKeyCA_Manuf , ~NoncePledge, ~PayloadPledge, ~SID,
+                $Registrar , RegistrarCertificate, 
+                ~NonceRegistrar , challangeForSessionKeyPledge, 
+                        ~PMS, sharedSecretPledge, sessionKeyPledge,~NonceVoucher,SignedPVR ,'sentPVR')
+        
+    ]
+    --[
+
+        
+        CommitC($Pledge , $Registrar , 'client', '6'),
+
+
+        Eq(verify(VoucherSignature , Voucher , publicKeyMASA), true),
+        Eq(verify(snd(RegistrarCertificate), fst(RegistrarCertificate), publicKeyCA_Domain), true),
+
+        Eq(sameValue(NonceVoucher_C , ~NonceVoucher), true),
+        Eq(sameValue(PledgeID_C , $Pledge), true),
+        Eq(sameValue(SignedPVR , SentPVR), true),
+        VerifyCertificate($Pledge, RegistrarCertificate),
+        Finish()
+    ]->
+    [ 
+         Pledge_State_6($Pledge  , ~privateKeyPledge, publicKeyMASA,
+            IDevID_Pledge, publicKeyCA_Manuf , ~NoncePledge, ~PayloadPledge, ~SID,
+                $Registrar , RegistrarCertificate, 
+                ~NonceRegistrar , challangeForSessionKeyPledge, 
+                        ~PMS, sharedSecretPledge, sessionKeyPledge,~NonceVoucher,SignedPVR,
+                        publicKeyCA_Domain,'FinishPledge')
+    ]
+
+
+
+
+
+ restriction SecureChannel:
+"
+    All A B msg #i #j . ChanIn_S(A,B,msg)@i & ChanOut_S(A,B,msg)@j ==> not (Ex #r . K(msg)@r)
+" 
+
+
+restriction OneRegisterPerParty_Domain:
+    "
+        All x  #i #j. Register_Domain(x)@i & Register_Domain(x)@j ==> #i = #j & (x = x)
+    "  
+    restriction OneRegisterPerParty_Manuf:
+    "
+        All x  #i #j. Register_Manuf(x)@i & Register_Manuf(x)@j ==> #i = #j
+    "  
+    restriction OneCARegistrationDomain:
+    "
+        All x y #i #j. CA_Setup_Domain(x)@i & CA_Setup_Domain(y)@j  ==> #i = #j   
+    "
+
+    restriction OneCARegistrationManuf:
+    "
+        All x y #i #j. CA_Setup_Manuf(x)@i & CA_Setup_Manuf(y)@j ==> #i = #j   
+    "
+    restriction OnlyOnePledgeSetup:
+        "
+            All P1 P2 #i #j. PledgeSetup(P1)@i & PledgeSetup(P2)@j ==> #i = #j  //==> P1 = P2
+        "
+    restriction OnlyOneRegistrarSetup:
+        "
+            All R1 R2 #i #j. RegistrarSetup(R1)@i & RegistrarSetup(R2)@j ==> #i = #j 
+        "
+
+    restriction OnlyOneMASASetup:
+        "
+        All M1 M2 #i #j. MasaSetup(M1)@i & MasaSetup(M2)@j ==> #i = #j 
+    " 
+
+
+
+
+
+restriction Eq_check_succeed:
+    "
+    All x y #i. Eq( x, y ) @ #i ==> x = y
+    " 
+
+
+lemma SecChannel [sources]:
+     "All A B m #i.
+      ChanIn_S(A, B, m)@i ==>
+      (Ex #j. ChanOut_S(A, B, m)@j & #j < #i)&
+      (Ex #j. K(m)@j ) &
+      not(A=B)"    
+
+
+ 
+    lemma injectiveAgreementRM[reuse]:
+    "
+        All A B t #i . 
+                CommitM(A,B, t) @i 
+                ==> 
+                (
+                    Ex #j. RunningR(B,A,t) @j & #j < #i &
+                    not(Ex actor2 peer2 #i2.
+                        CommitM(actor2, peer2, t) @ i2 & not(#i = #i2))
+                
+                )
+                | (Ex C #r. Reveal_Domain(C) @r)
+                | (Ex D #r. Reveal_Manuf(D) @r)
+                
+    "
+
+    lemma injectiveagreementClientWithProvisionalAccept[reuse]:
+    "
+      All A B #i  msg8 Cert. 
+      CommitC(A,B,'client', msg8) @i &  VerifyCertificate(A,Cert)@i 
+      
+      ==> 
+      (
+        Ex msg #j #z. RunningS(B,A,'server',msg) @j & #j < #i&
+         ProvisionalAccept(B,Cert) @z & CommitC(A , B, 'client', msg)@z & #z < #j&
+            not(Ex actor2 peer2 Cert2 #i2.
+                CommitC(actor2, peer2, 'client', msg) @i2 & VerifyCertificate(A,Cert2)@i2 & not(#i = #i2))
+      )
+        | (Ex C #r. Reveal_Domain(C) @r)
+        | (Ex D #r. Reveal_Manuf(D) @r)
+        
+    "  
+
+
+ lemma injectiveagreementClientWithoutProvisionalAccept:
+ "
+     All A B t #i . 
+     CommitC(A,B,'client', t) @i 
+     ==> 
+     (
+         Ex #j. RunningS(B,A,'server',t) @j & #j < #i & not(A=B) & 
+         not(Ex actor2 peer2 #i2.
+             CommitC(actor2, peer2, 'client', t) @ i2 & not(#i = #i2) & not(actor2 = peer2))
+     
+     )
+      | (Ex C #r. Reveal_Domain(C) @r)
+     | (Ex D #r. Reveal_Manuf(D) @r)
+     | (Ex E #r. RevealPMS(E) @r)" 
+
+
+ 
+
+lemma injectiveagreementServerWithoutProvvisionalAccept:
+    "
+        All A B t #i . 
+        CommitS(A,B,'server', t) @i 
+        ==> 
+        (
+            Ex #j. RunningC(B,A,'client',t) @j & #j < #i & not(A=B) &
+            not(Ex actor2 peer2 #i2.
+                CommitS(actor2, peer2, 'server', t) @ i2 & not(#i = #i2) & not(actor2 = peer2))
+            
+        
+        )
+        | (Ex C #r. Reveal_Domain(C) @r)
+        | (Ex D #r. Reveal_Manuf(D) @r)
+        | (Ex E #r. RevealPMS(E) @r)
+        | (Ex #r .FinishPledgeHello() @r)
+        "
+
+/* Executability: each role can finish an honest run (no key reveals).
+   Guards against the universal lemmas above holding vacuously. */
+lemma execMASARecv: exists-trace
+    "Ex #i. FinishRecvRVR() @i
+        & not (Ex C #r. Reveal_Domain(C) @r) & not (Ex D #r. Reveal_Manuf(D) @r)"
+lemma execRegistrarFinish: exists-trace
+    "Ex #i. FinishRegistrar() @i
+        & not (Ex C #r. Reveal_Domain(C) @r) & not (Ex D #r. Reveal_Manuf(D) @r)"
+lemma execPledgeFinish: exists-trace
+    "Ex #i. Finish() @i
+        & not (Ex C #r. Reveal_Domain(C) @r) & not (Ex D #r. Reveal_Manuf(D) @r)"
+
+end

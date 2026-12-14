@@ -1,0 +1,4522 @@
+maude tool: 'maude'
+ checking version: 2.7.1. OK.
+ checking installation: OK.
+diffLemma
+[Theory ZK_BRSKI_unlink] Theory loaded
+[Theory ZK_BRSKI_unlink] Theory translated
+[Theory ZK_BRSKI_unlink] Derivation checks started
+[Saturating Sources] Step 1 (Max 5)
+[Saturating Sources] Done
+[Saturating Sources] Step 1 (Max 5)
+[Saturating Sources] Done
+[Saturating Sources] Step 1 (Max 5)
+[Saturating Sources] Done
+[Saturating Sources] Step 1 (Max 5)
+[Saturating Sources] Done
+[Saturating Sources] Step 1 (Max 5)
+[Saturating Sources] Done
+[Saturating Sources] Step 1 (Max 5)
+[Saturating Sources] Done
+[Saturating Sources] Step 1 (Max 5)
+[Saturating Sources] Done
+[Theory ZK_BRSKI_unlink] Derivation checks ended
+[Theory ZK_BRSKI_unlink] Theory closed
+[Saturating Sources] Step 1 (Max 5)
+[Saturating Sources] Step 1 (Max 5)
+[Saturating Sources] Step 1 (Max 5)
+[Saturating Sources] Done
+[Saturating Sources] Done
+[Saturating Sources] Done
+[Saturating Sources] Step 1 (Max 5)
+[Saturating Sources] Done
+theory ZK_BRSKI_unlink
+
+begin
+
+// Function signature and definition of the equational theory E
+
+functions: acc/1, correctProof/0, fst/1, pair/2, pk/1, prove/4, sign/2,
+           snd/1, tok/2, true/0, verify/3, verifyProof/3
+equations:
+    fst(<x.1, x.2>) = x.1,
+    snd(<x.1, x.2>) = x.2,
+    verify(sign(x.1, x.2), x.1, pk(x.2)) = true,
+    verifyProof(crs, <acc(s), ctx>,
+                prove(crs, <acc(s), ctx>, tok(s, u), rnd))
+  = correctProof
+
+macros: membershipProof( crs, x, w, rnd ) =  prove(crs, x, w, rnd)
+
+rule (modulo E) Challenge_PVR:
+   [
+   Fr( ~nv ), Fr( ~rnd ), !CRS( ~crs ), !Pledge( $P0, ~skP0, ~s, ~u0 ),
+   !Pledge( $P1, ~skP1, ~s, ~u1 )
+   ]
+  --[ Challenge( $R ) ]->
+   [
+   Link( $R, diff(pk(~skP0), pk(~skP1)),
+         <diff($P0, $P1), ~nv, $R, 
+          membershipProof(~crs, <acc(~s), ~nv, $R>, tok(~s, diff(~u0, ~u1)), ~rnd)
+         >,
+         sign(<diff($P0, $P1), ~nv, $R, 
+               membershipProof(~crs, <acc(~s), ~nv, $R>, tok(~s, diff(~u0, ~u1)), ~rnd)
+              >,
+              diff(~skP0, ~skP1))
+   )
+   ]
+ left
+  rule (modulo E) Challenge_PVR:
+     [
+     Fr( ~nv ), Fr( ~rnd ), !CRS( ~crs ), !Pledge( $P0, ~skP0, ~s, ~u0 ),
+     !Pledge( $P1, ~skP1, ~s, ~u1 )
+     ]
+    --[ Challenge( $R ) ]->
+     [
+     Link( $R, pk(~skP0),
+           <$P0, ~nv, $R, prove(~crs, <acc(~s), ~nv, $R>, tok(~s, ~u0), ~rnd)>,
+           sign(<$P0, ~nv, $R, prove(~crs, <acc(~s), ~nv, $R>, tok(~s, ~u0), ~rnd)>,
+                ~skP0)
+     )
+     ]
+ right
+  rule (modulo E) Challenge_PVR:
+     [
+     Fr( ~nv ), Fr( ~rnd ), !CRS( ~crs ), !Pledge( $P0, ~skP0, ~s, ~u0 ),
+     !Pledge( $P1, ~skP1, ~s, ~u1 )
+     ]
+    --[ Challenge( $R ) ]->
+     [
+     Link( $R, pk(~skP1),
+           <$P1, ~nv, $R, prove(~crs, <acc(~s), ~nv, $R>, tok(~s, ~u1), ~rnd)>,
+           sign(<$P1, ~nv, $R, prove(~crs, <acc(~s), ~nv, $R>, tok(~s, ~u1), ~rnd)>,
+                ~skP1)
+     )
+     ]
+
+rule (modulo E) Onboard_PVR:
+   [ Fr( ~nv ), Fr( ~rnd ), !CRS( ~crs ), !Pledge( $P, ~skP, ~s, ~u ) ]
+  --[ Onboard( $P, $R ) ]->
+   [
+   Link( $R, pk(~skP),
+         <$P, ~nv, $R, 
+          membershipProof(~crs, <acc(~s), ~nv, $R>, tok(~s, ~u), ~rnd)>,
+         sign(<$P, ~nv, $R, 
+               membershipProof(~crs, <acc(~s), ~nv, $R>, tok(~s, ~u), ~rnd)>,
+              ~skP)
+   )
+   ]
+ left
+  rule (modulo E) Onboard_PVR:
+     [ Fr( ~nv ), Fr( ~rnd ), !CRS( ~crs ), !Pledge( $P, ~skP, ~s, ~u ) ]
+    --[ Onboard( $P, $R ) ]->
+     [
+     Link( $R, pk(~skP),
+           <$P, ~nv, $R, prove(~crs, <acc(~s), ~nv, $R>, tok(~s, ~u), ~rnd)>,
+           sign(<$P, ~nv, $R, prove(~crs, <acc(~s), ~nv, $R>, tok(~s, ~u), ~rnd)>,
+                ~skP)
+     )
+     ]
+ right
+  rule (modulo E) Onboard_PVR:
+     [ Fr( ~nv ), Fr( ~rnd ), !CRS( ~crs ), !Pledge( $P, ~skP, ~s, ~u ) ]
+    --[ Onboard( $P, $R ) ]->
+     [
+     Link( $R, pk(~skP),
+           <$P, ~nv, $R, prove(~crs, <acc(~s), ~nv, $R>, tok(~s, ~u), ~rnd)>,
+           sign(<$P, ~nv, $R, prove(~crs, <acc(~s), ~nv, $R>, tok(~s, ~u), ~rnd)>,
+                ~skP)
+     )
+     ]
+
+rule (modulo E) Provision_Pledge:
+   [ Fr( ~u ), Fr( ~skP ), !Set( ~s ) ]
+  -->
+   [ !Pledge( $P, ~skP, ~s, ~u ), Out( <~u, ~skP> ) ]
+
+rule (modulo E) Registrar_RVR:
+   [ Link( $R, pkP, <P, nv, $R, pi>, sig ), !Registrar( $R, ~skR ) ]
+  --[ Eq( verify(sig, <P, nv, $R, pi>, pkP), true ), RVR_Sent( $R ) ]->
+   [ Out( <<$R, nv, pi>, sign(<$R, nv, pi>, ~skR)> ) ]
+
+rule (modulo E) Setup_CRS:
+   [ Fr( ~crs ) ] --> [ !CRS( ~crs ), Out( ~crs ) ]
+
+rule (modulo E) Setup_Registrar:
+   [ Fr( ~skR ) ] --> [ !Registrar( $R, ~skR ), Out( pk(~skR) ) ]
+
+rule (modulo E) Setup_Set:
+   [ Fr( ~s ) ] --> [ !Set( ~s ), Out( ~s ) ]
+
+restriction Equality [right]:
+  "∀ x y #i. (Eq( x, y ) @ #i) ⇒ (x = y)"
+  // safety formula
+
+restriction Equality [left]:
+  "∀ x y #i. (Eq( x, y ) @ #i) ⇒ (x = y)"
+  // safety formula
+
+lemma challenge_reaches_masa [right]:
+  exists-trace
+  "∃ R #i #j. ((Challenge( R ) @ #i) ∧ (RVR_Sent( R ) @ #j)) ∧ (#i < #j)"
+/*
+guarded formula characterizing all satisfying traces:
+"∃ R #i #j. (Challenge( R ) @ #i) ∧ (RVR_Sent( R ) @ #j) ∧ #i < #j"
+*/
+simplify
+solve( !CRS( ~crs ) ▶₂ #i )
+  case Setup_CRS
+  solve( !Pledge( $P0, ~skP0, ~s, ~u0 ) ▶₃ #i )
+    case Provision_Pledge
+    solve( !Pledge( $P1, ~skP1, ~s, ~u1 ) ▶₄ #i )
+      case Provision_Pledge
+      solve( Link( $R, pk(x), <P, nv.1, $R, pi>, sign(<P, nv.1, $R, pi>, x)
+             ) ▶₀ #j )
+        case Challenge_PVR
+        solve( !Registrar( $R, ~skR ) ▶₁ #j )
+          case Setup_Registrar
+          SOLVED // trace found
+        qed
+      qed
+    qed
+  qed
+qed
+
+lemma challenge_reaches_masa [left]:
+  exists-trace
+  "∃ R #i #j. ((Challenge( R ) @ #i) ∧ (RVR_Sent( R ) @ #j)) ∧ (#i < #j)"
+/*
+guarded formula characterizing all satisfying traces:
+"∃ R #i #j. (Challenge( R ) @ #i) ∧ (RVR_Sent( R ) @ #j) ∧ #i < #j"
+*/
+simplify
+solve( !CRS( ~crs ) ▶₂ #i )
+  case Setup_CRS
+  solve( !Pledge( $P0, ~skP0, ~s, ~u0 ) ▶₃ #i )
+    case Provision_Pledge
+    solve( !Pledge( $P1, ~skP1, ~s, ~u1 ) ▶₄ #i )
+      case Provision_Pledge
+      solve( Link( $R, pk(x), <P, nv.1, $R, pi>, sign(<P, nv.1, $R, pi>, x)
+             ) ▶₀ #j )
+        case Challenge_PVR
+        solve( !Registrar( $R, ~skR ) ▶₁ #j )
+          case Setup_Registrar
+          SOLVED // trace found
+        qed
+      qed
+    qed
+  qed
+qed
+
+diffLemma Observational_equivalence:
+rule-equivalence
+  case Rule_Challenge_PVR
+  backward-search
+    case LHS
+    step( simplify )
+    step( solve( !CRS( ~crs ) ▶₂ #i ) )
+      case Setup_CRS
+      step( solve( !Pledge( $P0, ~skP0, ~s, ~u0 ) ▶₃ #i ) )
+        case Provision_Pledge
+        step( solve( !Pledge( $P1, ~skP1, ~s, ~u1 ) ▶₄ #i ) )
+          case Provision_Pledge
+          MIRRORED
+        qed
+      qed
+    qed
+  next
+    case RHS
+    step( simplify )
+    step( solve( !CRS( ~crs ) ▶₂ #i ) )
+      case Setup_CRS
+      step( solve( !Pledge( $P0, ~skP0, ~s, ~u0 ) ▶₃ #i ) )
+        case Provision_Pledge
+        step( solve( !Pledge( $P1, ~skP1, ~s, ~u1 ) ▶₄ #i ) )
+          case Provision_Pledge
+          MIRRORED
+        qed
+      qed
+    qed
+  qed
+next
+  case Rule_Destrd_0_fst
+  backward-search
+    case LHS
+    step( simplify )
+    step( solve( !KD( <x, x.1> ) ▶₀ #i ) )
+      case Provision_Pledge
+      step( solve( (#vl, 0) ~~> (#i, 0) ) )
+        case d_0_fst
+        by step( contradiction /* impossible chain */ )
+      next
+        case d_0_snd
+        by step( contradiction /* impossible chain */ )
+      next
+        case pair
+        step( solve( !Set( ~s ) ▶₂ #vr ) )
+          case Setup_Set
+          MIRRORED
+        qed
+      qed
+    next
+      case Registrar_RVR
+      step( solve( (#vl, 0) ~~> (#i, 0) ) )
+        case d_0_fst
+        step( solve( (#vr.1, 0) ~~> (#i, 0) ) )
+          case d_0_fst
+          by step( contradiction /* impossible chain */ )
+        next
+          case d_0_snd
+          step( solve( (#vr.2, 0) ~~> (#i, 0) ) )
+            case d_0_fst
+            step( solve( Link( $R, pk(x.2), <P, nv, $R, pi>,
+                               sign(<P, nv, $R, pi>, x.2)
+                         ) ▶₀ #vr ) )
+              case Challenge_PVR
+              by step( contradiction /* impossible chain */ )
+            next
+              case Onboard_PVR
+              by step( contradiction /* impossible chain */ )
+            qed
+          next
+            case d_0_snd
+            step( solve( Link( $R, pk(x.2), <P, nv, $R, pi>,
+                               sign(<P, nv, $R, pi>, x.2)
+                         ) ▶₀ #vr ) )
+              case Challenge_PVR
+              step( solve( (#vr.3, 0) ~~> (#i, 0) ) )
+                case d_2_verifyProof
+                by step( contradiction /* impossible chain */ )
+              qed
+            next
+              case Onboard_PVR
+              step( solve( (#vr.3, 0) ~~> (#i, 0) ) )
+                case d_2_verifyProof
+                by step( contradiction /* impossible chain */ )
+              qed
+            qed
+          next
+            case d_1_2_verifyProof_prove
+            by step( contradiction /* impossible chain */ )
+          next
+            case pair
+            step( solve( Link( $R, pk(x), <P, nv, $R, pi>, sign(<P, nv, $R, pi>, x)
+                         ) ▶₀ #vr ) )
+              case Challenge_PVR
+              step( solve( !Registrar( $R, ~skR ) ▶₁ #vr ) )
+                case Setup_Registrar
+                MIRRORED
+              qed
+            next
+              case Onboard_PVR
+              step( solve( !Registrar( $R, ~skR ) ▶₁ #vr ) )
+                case Setup_Registrar
+                MIRRORED
+              qed
+            qed
+          qed
+        next
+          case pair
+          step( solve( Link( $R, pk(x), <P, nv, $R, pi>, sign(<P, nv, $R, pi>, x)
+                       ) ▶₀ #vr ) )
+            case Challenge_PVR
+            step( solve( !Registrar( $R, ~skR ) ▶₁ #vr ) )
+              case Setup_Registrar
+              MIRRORED
+            qed
+          next
+            case Onboard_PVR
+            step( solve( !Registrar( $R, ~skR ) ▶₁ #vr ) )
+              case Setup_Registrar
+              MIRRORED
+            qed
+          qed
+        qed
+      next
+        case d_0_snd
+        step( solve( (#vr.1, 0) ~~> (#i, 0) ) )
+          case d_0_verify
+          by step( contradiction /* impossible chain */ )
+        qed
+      next
+        case pair
+        step( solve( Link( $R, pk(x), <P, nv, $R, pi>, sign(<P, nv, $R, pi>, x)
+                     ) ▶₀ #vr ) )
+          case Challenge_PVR
+          step( solve( !Registrar( $R, ~skR ) ▶₁ #vr ) )
+            case Setup_Registrar
+            MIRRORED
+          qed
+        next
+          case Onboard_PVR
+          step( solve( !Registrar( $R, ~skR ) ▶₁ #vr ) )
+            case Setup_Registrar
+            MIRRORED
+          qed
+        qed
+      qed
+    next
+      case Setup_CRS
+      by step( contradiction /* impossible chain */ )
+    next
+      case Setup_Registrar
+      by step( contradiction /* impossible chain */ )
+    next
+      case Setup_Set
+      by step( contradiction /* impossible chain */ )
+    qed
+  next
+    case RHS
+    step( simplify )
+    step( solve( !KD( <x, x.1> ) ▶₀ #i ) )
+      case Provision_Pledge
+      step( solve( (#vl, 0) ~~> (#i, 0) ) )
+        case d_0_fst
+        by step( contradiction /* impossible chain */ )
+      next
+        case d_0_snd
+        by step( contradiction /* impossible chain */ )
+      next
+        case pair
+        step( solve( !Set( ~s ) ▶₂ #vr ) )
+          case Setup_Set
+          MIRRORED
+        qed
+      qed
+    next
+      case Registrar_RVR
+      step( solve( (#vl, 0) ~~> (#i, 0) ) )
+        case d_0_fst
+        step( solve( (#vr.1, 0) ~~> (#i, 0) ) )
+          case d_0_fst
+          by step( contradiction /* impossible chain */ )
+        next
+          case d_0_snd
+          step( solve( (#vr.2, 0) ~~> (#i, 0) ) )
+            case d_0_fst
+            step( solve( Link( $R, pk(x.2), <P, nv, $R, pi>,
+                               sign(<P, nv, $R, pi>, x.2)
+                         ) ▶₀ #vr ) )
+              case Challenge_PVR
+              by step( contradiction /* impossible chain */ )
+            next
+              case Onboard_PVR
+              by step( contradiction /* impossible chain */ )
+            qed
+          next
+            case d_0_snd
+            step( solve( Link( $R, pk(x.2), <P, nv, $R, pi>,
+                               sign(<P, nv, $R, pi>, x.2)
+                         ) ▶₀ #vr ) )
+              case Challenge_PVR
+              step( solve( (#vr.3, 0) ~~> (#i, 0) ) )
+                case d_2_verifyProof
+                by step( contradiction /* impossible chain */ )
+              qed
+            next
+              case Onboard_PVR
+              step( solve( (#vr.3, 0) ~~> (#i, 0) ) )
+                case d_2_verifyProof
+                by step( contradiction /* impossible chain */ )
+              qed
+            qed
+          next
+            case d_1_2_verifyProof_prove
+            by step( contradiction /* impossible chain */ )
+          next
+            case pair
+            step( solve( Link( $R, pk(x), <P, nv, $R, pi>, sign(<P, nv, $R, pi>, x)
+                         ) ▶₀ #vr ) )
+              case Challenge_PVR
+              step( solve( !Registrar( $R, ~skR ) ▶₁ #vr ) )
+                case Setup_Registrar
+                MIRRORED
+              qed
+            next
+              case Onboard_PVR
+              step( solve( !Registrar( $R, ~skR ) ▶₁ #vr ) )
+                case Setup_Registrar
+                MIRRORED
+              qed
+            qed
+          qed
+        next
+          case pair
+          step( solve( Link( $R, pk(x), <P, nv, $R, pi>, sign(<P, nv, $R, pi>, x)
+                       ) ▶₀ #vr ) )
+            case Challenge_PVR
+            step( solve( !Registrar( $R, ~skR ) ▶₁ #vr ) )
+              case Setup_Registrar
+              MIRRORED
+            qed
+          next
+            case Onboard_PVR
+            step( solve( !Registrar( $R, ~skR ) ▶₁ #vr ) )
+              case Setup_Registrar
+              MIRRORED
+            qed
+          qed
+        qed
+      next
+        case d_0_snd
+        step( solve( (#vr.1, 0) ~~> (#i, 0) ) )
+          case d_0_verify
+          by step( contradiction /* impossible chain */ )
+        qed
+      next
+        case pair
+        step( solve( Link( $R, pk(x), <P, nv, $R, pi>, sign(<P, nv, $R, pi>, x)
+                     ) ▶₀ #vr ) )
+          case Challenge_PVR
+          step( solve( !Registrar( $R, ~skR ) ▶₁ #vr ) )
+            case Setup_Registrar
+            MIRRORED
+          qed
+        next
+          case Onboard_PVR
+          step( solve( !Registrar( $R, ~skR ) ▶₁ #vr ) )
+            case Setup_Registrar
+            MIRRORED
+          qed
+        qed
+      qed
+    next
+      case Setup_CRS
+      by step( contradiction /* impossible chain */ )
+    next
+      case Setup_Registrar
+      by step( contradiction /* impossible chain */ )
+    next
+      case Setup_Set
+      by step( contradiction /* impossible chain */ )
+    qed
+  qed
+next
+  case Rule_Destrd_0_snd
+  backward-search
+    case LHS
+    step( simplify )
+    step( solve( !KD( <x, x.1> ) ▶₀ #i ) )
+      case Provision_Pledge
+      step( solve( (#vl, 0) ~~> (#i, 0) ) )
+        case d_0_fst
+        by step( contradiction /* impossible chain */ )
+      next
+        case d_0_snd
+        by step( contradiction /* impossible chain */ )
+      next
+        case pair
+        step( solve( !Set( ~s ) ▶₂ #vr ) )
+          case Setup_Set
+          MIRRORED
+        qed
+      qed
+    next
+      case Registrar_RVR
+      step( solve( (#vl, 0) ~~> (#i, 0) ) )
+        case d_0_fst
+        step( solve( (#vr.1, 0) ~~> (#i, 0) ) )
+          case d_0_fst
+          by step( contradiction /* impossible chain */ )
+        next
+          case d_0_snd
+          step( solve( (#vr.2, 0) ~~> (#i, 0) ) )
+            case d_0_fst
+            step( solve( Link( $R, pk(x.2), <P, nv, $R, pi>,
+                               sign(<P, nv, $R, pi>, x.2)
+                         ) ▶₀ #vr ) )
+              case Challenge_PVR
+              by step( contradiction /* impossible chain */ )
+            next
+              case Onboard_PVR
+              by step( contradiction /* impossible chain */ )
+            qed
+          next
+            case d_0_snd
+            step( solve( Link( $R, pk(x.2), <P, nv, $R, pi>,
+                               sign(<P, nv, $R, pi>, x.2)
+                         ) ▶₀ #vr ) )
+              case Challenge_PVR
+              step( solve( (#vr.3, 0) ~~> (#i, 0) ) )
+                case d_2_verifyProof
+                by step( contradiction /* impossible chain */ )
+              qed
+            next
+              case Onboard_PVR
+              step( solve( (#vr.3, 0) ~~> (#i, 0) ) )
+                case d_2_verifyProof
+                by step( contradiction /* impossible chain */ )
+              qed
+            qed
+          next
+            case d_1_2_verifyProof_prove
+            by step( contradiction /* impossible chain */ )
+          next
+            case pair
+            step( solve( Link( $R, pk(x), <P, nv, $R, pi>, sign(<P, nv, $R, pi>, x)
+                         ) ▶₀ #vr ) )
+              case Challenge_PVR
+              step( solve( !Registrar( $R, ~skR ) ▶₁ #vr ) )
+                case Setup_Registrar
+                MIRRORED
+              qed
+            next
+              case Onboard_PVR
+              step( solve( !Registrar( $R, ~skR ) ▶₁ #vr ) )
+                case Setup_Registrar
+                MIRRORED
+              qed
+            qed
+          qed
+        next
+          case pair
+          step( solve( Link( $R, pk(x), <P, nv, $R, pi>, sign(<P, nv, $R, pi>, x)
+                       ) ▶₀ #vr ) )
+            case Challenge_PVR
+            step( solve( !Registrar( $R, ~skR ) ▶₁ #vr ) )
+              case Setup_Registrar
+              MIRRORED
+            qed
+          next
+            case Onboard_PVR
+            step( solve( !Registrar( $R, ~skR ) ▶₁ #vr ) )
+              case Setup_Registrar
+              MIRRORED
+            qed
+          qed
+        qed
+      next
+        case d_0_snd
+        step( solve( (#vr.1, 0) ~~> (#i, 0) ) )
+          case d_0_verify
+          by step( contradiction /* impossible chain */ )
+        qed
+      next
+        case pair
+        step( solve( Link( $R, pk(x), <P, nv, $R, pi>, sign(<P, nv, $R, pi>, x)
+                     ) ▶₀ #vr ) )
+          case Challenge_PVR
+          step( solve( !Registrar( $R, ~skR ) ▶₁ #vr ) )
+            case Setup_Registrar
+            MIRRORED
+          qed
+        next
+          case Onboard_PVR
+          step( solve( !Registrar( $R, ~skR ) ▶₁ #vr ) )
+            case Setup_Registrar
+            MIRRORED
+          qed
+        qed
+      qed
+    next
+      case Setup_CRS
+      by step( contradiction /* impossible chain */ )
+    next
+      case Setup_Registrar
+      by step( contradiction /* impossible chain */ )
+    next
+      case Setup_Set
+      by step( contradiction /* impossible chain */ )
+    qed
+  next
+    case RHS
+    step( simplify )
+    step( solve( !KD( <x, x.1> ) ▶₀ #i ) )
+      case Provision_Pledge
+      step( solve( (#vl, 0) ~~> (#i, 0) ) )
+        case d_0_fst
+        by step( contradiction /* impossible chain */ )
+      next
+        case d_0_snd
+        by step( contradiction /* impossible chain */ )
+      next
+        case pair
+        step( solve( !Set( ~s ) ▶₂ #vr ) )
+          case Setup_Set
+          MIRRORED
+        qed
+      qed
+    next
+      case Registrar_RVR
+      step( solve( (#vl, 0) ~~> (#i, 0) ) )
+        case d_0_fst
+        step( solve( (#vr.1, 0) ~~> (#i, 0) ) )
+          case d_0_fst
+          by step( contradiction /* impossible chain */ )
+        next
+          case d_0_snd
+          step( solve( (#vr.2, 0) ~~> (#i, 0) ) )
+            case d_0_fst
+            step( solve( Link( $R, pk(x.2), <P, nv, $R, pi>,
+                               sign(<P, nv, $R, pi>, x.2)
+                         ) ▶₀ #vr ) )
+              case Challenge_PVR
+              by step( contradiction /* impossible chain */ )
+            next
+              case Onboard_PVR
+              by step( contradiction /* impossible chain */ )
+            qed
+          next
+            case d_0_snd
+            step( solve( Link( $R, pk(x.2), <P, nv, $R, pi>,
+                               sign(<P, nv, $R, pi>, x.2)
+                         ) ▶₀ #vr ) )
+              case Challenge_PVR
+              step( solve( (#vr.3, 0) ~~> (#i, 0) ) )
+                case d_2_verifyProof
+                by step( contradiction /* impossible chain */ )
+              qed
+            next
+              case Onboard_PVR
+              step( solve( (#vr.3, 0) ~~> (#i, 0) ) )
+                case d_2_verifyProof
+                by step( contradiction /* impossible chain */ )
+              qed
+            qed
+          next
+            case d_1_2_verifyProof_prove
+            by step( contradiction /* impossible chain */ )
+          next
+            case pair
+            step( solve( Link( $R, pk(x), <P, nv, $R, pi>, sign(<P, nv, $R, pi>, x)
+                         ) ▶₀ #vr ) )
+              case Challenge_PVR
+              step( solve( !Registrar( $R, ~skR ) ▶₁ #vr ) )
+                case Setup_Registrar
+                MIRRORED
+              qed
+            next
+              case Onboard_PVR
+              step( solve( !Registrar( $R, ~skR ) ▶₁ #vr ) )
+                case Setup_Registrar
+                MIRRORED
+              qed
+            qed
+          qed
+        next
+          case pair
+          step( solve( Link( $R, pk(x), <P, nv, $R, pi>, sign(<P, nv, $R, pi>, x)
+                       ) ▶₀ #vr ) )
+            case Challenge_PVR
+            step( solve( !Registrar( $R, ~skR ) ▶₁ #vr ) )
+              case Setup_Registrar
+              MIRRORED
+            qed
+          next
+            case Onboard_PVR
+            step( solve( !Registrar( $R, ~skR ) ▶₁ #vr ) )
+              case Setup_Registrar
+              MIRRORED
+            qed
+          qed
+        qed
+      next
+        case d_0_snd
+        step( solve( (#vr.1, 0) ~~> (#i, 0) ) )
+          case d_0_verify
+          by step( contradiction /* impossible chain */ )
+        qed
+      next
+        case pair
+        step( solve( Link( $R, pk(x), <P, nv, $R, pi>, sign(<P, nv, $R, pi>, x)
+                     ) ▶₀ #vr ) )
+          case Challenge_PVR
+          step( solve( !Registrar( $R, ~skR ) ▶₁ #vr ) )
+            case Setup_Registrar
+            MIRRORED
+          qed
+        next
+          case Onboard_PVR
+          step( solve( !Registrar( $R, ~skR ) ▶₁ #vr ) )
+            case Setup_Registrar
+            MIRRORED
+          qed
+        qed
+      qed
+    next
+      case Setup_CRS
+      by step( contradiction /* impossible chain */ )
+    next
+      case Setup_Registrar
+      by step( contradiction /* impossible chain */ )
+    next
+      case Setup_Set
+      by step( contradiction /* impossible chain */ )
+    qed
+  qed
+next
+  case Rule_Destrd_0_verify
+  backward-search
+    case LHS
+    step( simplify )
+    step( solve( !KD( sign(x, x.1) ) ▶₀ #i ) )
+      case Provision_Pledge
+      by step( contradiction /* impossible chain */ )
+    next
+      case Registrar_RVR
+      step( solve( (#vl, 0) ~~> (#i, 0) ) )
+        case d_0_fst
+        step( solve( (#vr.1, 0) ~~> (#i, 0) ) )
+          case d_0_fst
+          by step( contradiction /* impossible chain */ )
+        next
+          case d_0_snd
+          step( solve( (#vr.2, 0) ~~> (#i, 0) ) )
+            case d_0_fst
+            step( solve( Link( $R, pk(x.2), <P, nv, $R, pi>,
+                               sign(<P, nv, $R, pi>, x.2)
+                         ) ▶₀ #vr ) )
+              case Challenge_PVR
+              by step( contradiction /* impossible chain */ )
+            next
+              case Onboard_PVR
+              by step( contradiction /* impossible chain */ )
+            qed
+          next
+            case d_0_snd
+            step( solve( Link( $R, pk(x.2), <P, nv, $R, pi>,
+                               sign(<P, nv, $R, pi>, x.2)
+                         ) ▶₀ #vr ) )
+              case Challenge_PVR
+              by step( contradiction /* impossible chain */ )
+            next
+              case Onboard_PVR
+              by step( contradiction /* impossible chain */ )
+            qed
+          next
+            case d_1_2_verifyProof_prove
+            by step( contradiction /* impossible chain */ )
+          qed
+        qed
+      next
+        case d_0_snd
+        step( solve( (#vr.1, 0) ~~> (#i, 0) ) )
+          case d_0_verify
+          by step( contradiction /* impossible chain */ )
+        next
+          case sign
+          step( solve( Link( $R, pk(x), <P, nv, $R, pi>, sign(<P, nv, $R, pi>, x)
+                       ) ▶₀ #vr ) )
+            case Challenge_PVR
+            step( solve( !Registrar( $R, ~skR ) ▶₁ #vr ) )
+              case Setup_Registrar
+              step( solve( !KU( ~nv ) @ #vk.4 ) )
+                case Registrar_RVR
+                step( solve( !KU( pk(~skR) ) @ #vk.3 ) )
+                  case Setup_Registrar
+                  step( solve( !KU( $R ) @ #vk.4 ) )
+                    case coerce
+                    step( solve( !KD( $R ) ▶₀ #vk.4 ) )
+                      case Provision_Pledge
+                      by step( contradiction /* impossible chain */ )
+                    next
+                      case Registrar_RVR
+                      step( solve( (#vl.2, 0) ~~> (#vk.4, 0) ) )
+                        case d_0_fst
+                        step( solve( (#vr.12, 0) ~~> (#vk.4, 0) ) )
+                          case d_0_fst
+                          by step( contradiction /* impossible chain */ )
+                        next
+                          case d_0_snd
+                          step( solve( (#vr.13, 0) ~~> (#vk.4, 0) ) )
+                            case d_0_fst
+                            step( solve( Link( $R.1, pk(x), <P, nv.1, $R.1, pi>,
+                                               sign(<P, nv.1, $R.1, pi>, x)
+                                         ) ▶₀ #vr.11 ) )
+                              case Challenge_PVR
+                              by step( contradiction /* impossible chain */ )
+                            next
+                              case Onboard_PVR
+                              by step( contradiction /* impossible chain */ )
+                            qed
+                          next
+                            case d_0_snd
+                            step( solve( Link( $R.1, pk(x), <P, nv.1, $R.1, pi>,
+                                               sign(<P, nv.1, $R.1, pi>, x)
+                                         ) ▶₀ #vr.11 ) )
+                              case Challenge_PVR
+                              by step( contradiction /* impossible chain */ )
+                            next
+                              case Onboard_PVR
+                              by step( contradiction /* impossible chain */ )
+                            qed
+                          next
+                            case d_1_2_verifyProof_prove
+                            by step( contradiction /* impossible chain */ )
+                          qed
+                        qed
+                      next
+                        case d_0_snd
+                        step( solve( (#vr.12, 0) ~~> (#vk.4, 0) ) )
+                          case d_0_verify
+                          by step( contradiction /* impossible chain */ )
+                        qed
+                      qed
+                    next
+                      case Setup_CRS
+                      by step( contradiction /* impossible chain */ )
+                    next
+                      case Setup_Registrar
+                      by step( contradiction /* impossible chain */ )
+                    next
+                      case Setup_Set
+                      by step( contradiction /* impossible chain */ )
+                    qed
+                  next
+                    case pub
+                    step( solve( !KU( prove(~crs, <acc(~s), ~nv, $R>, tok(~s, ~u0), ~rnd)
+                                 ) @ #vk.5 ) )
+                      case Registrar_RVR
+                      MIRRORED
+                    next
+                      case c_prove
+                      by step( solve( !KU( ~rnd ) @ #vk.10 ) )
+                    qed
+                  qed
+                next
+                  case c_pk
+                  by step( solve( !KU( ~skR ) @ #vk.6 ) )
+                qed
+              qed
+            qed
+          next
+            case Onboard_PVR
+            step( solve( !Registrar( $R, ~skR ) ▶₁ #vr ) )
+              case Setup_Registrar
+              step( solve( !KU( ~nv ) @ #vk.4 ) )
+                case Registrar_RVR
+                step( solve( !KU( pk(~skR) ) @ #vk.3 ) )
+                  case Setup_Registrar
+                  step( solve( !KU( $R ) @ #vk.4 ) )
+                    case coerce
+                    step( solve( !KD( $R ) ▶₀ #vk.4 ) )
+                      case Provision_Pledge
+                      by step( contradiction /* impossible chain */ )
+                    next
+                      case Registrar_RVR
+                      step( solve( (#vl.2, 0) ~~> (#vk.4, 0) ) )
+                        case d_0_fst
+                        step( solve( (#vr.11, 0) ~~> (#vk.4, 0) ) )
+                          case d_0_fst
+                          by step( contradiction /* impossible chain */ )
+                        next
+                          case d_0_snd
+                          step( solve( (#vr.12, 0) ~~> (#vk.4, 0) ) )
+                            case d_0_fst
+                            step( solve( Link( $R.1, pk(x), <P.1, nv.1, $R.1, pi>,
+                                               sign(<P.1, nv.1, $R.1, pi>, x)
+                                         ) ▶₀ #vr.10 ) )
+                              case Challenge_PVR
+                              by step( contradiction /* impossible chain */ )
+                            next
+                              case Onboard_PVR
+                              by step( contradiction /* impossible chain */ )
+                            qed
+                          next
+                            case d_0_snd
+                            step( solve( Link( $R.1, pk(x), <P.1, nv.1, $R.1, pi>,
+                                               sign(<P.1, nv.1, $R.1, pi>, x)
+                                         ) ▶₀ #vr.10 ) )
+                              case Challenge_PVR
+                              by step( contradiction /* impossible chain */ )
+                            next
+                              case Onboard_PVR
+                              by step( contradiction /* impossible chain */ )
+                            qed
+                          next
+                            case d_1_2_verifyProof_prove
+                            by step( contradiction /* impossible chain */ )
+                          qed
+                        qed
+                      next
+                        case d_0_snd
+                        step( solve( (#vr.11, 0) ~~> (#vk.4, 0) ) )
+                          case d_0_verify
+                          by step( contradiction /* impossible chain */ )
+                        qed
+                      qed
+                    next
+                      case Setup_CRS
+                      by step( contradiction /* impossible chain */ )
+                    next
+                      case Setup_Registrar
+                      by step( contradiction /* impossible chain */ )
+                    next
+                      case Setup_Set
+                      by step( contradiction /* impossible chain */ )
+                    qed
+                  next
+                    case pub
+                    step( solve( !KU( prove(~crs, <acc(~s), ~nv, $R>, tok(~s, ~u), ~rnd)
+                                 ) @ #vk.5 ) )
+                      case Registrar_RVR
+                      MIRRORED
+                    next
+                      case c_prove
+                      by step( solve( !KU( ~rnd ) @ #vk.10 ) )
+                    qed
+                  qed
+                next
+                  case c_pk
+                  by step( solve( !KU( ~skR ) @ #vk.6 ) )
+                qed
+              qed
+            qed
+          qed
+        qed
+      qed
+    next
+      case Setup_CRS
+      by step( contradiction /* impossible chain */ )
+    next
+      case Setup_Registrar
+      by step( contradiction /* impossible chain */ )
+    next
+      case Setup_Set
+      by step( contradiction /* impossible chain */ )
+    qed
+  next
+    case RHS
+    step( simplify )
+    step( solve( !KD( sign(x, x.1) ) ▶₀ #i ) )
+      case Provision_Pledge
+      by step( contradiction /* impossible chain */ )
+    next
+      case Registrar_RVR
+      step( solve( (#vl, 0) ~~> (#i, 0) ) )
+        case d_0_fst
+        step( solve( (#vr.1, 0) ~~> (#i, 0) ) )
+          case d_0_fst
+          by step( contradiction /* impossible chain */ )
+        next
+          case d_0_snd
+          step( solve( (#vr.2, 0) ~~> (#i, 0) ) )
+            case d_0_fst
+            step( solve( Link( $R, pk(x.2), <P, nv, $R, pi>,
+                               sign(<P, nv, $R, pi>, x.2)
+                         ) ▶₀ #vr ) )
+              case Challenge_PVR
+              by step( contradiction /* impossible chain */ )
+            next
+              case Onboard_PVR
+              by step( contradiction /* impossible chain */ )
+            qed
+          next
+            case d_0_snd
+            step( solve( Link( $R, pk(x.2), <P, nv, $R, pi>,
+                               sign(<P, nv, $R, pi>, x.2)
+                         ) ▶₀ #vr ) )
+              case Challenge_PVR
+              by step( contradiction /* impossible chain */ )
+            next
+              case Onboard_PVR
+              by step( contradiction /* impossible chain */ )
+            qed
+          next
+            case d_1_2_verifyProof_prove
+            by step( contradiction /* impossible chain */ )
+          qed
+        qed
+      next
+        case d_0_snd
+        step( solve( (#vr.1, 0) ~~> (#i, 0) ) )
+          case d_0_verify
+          by step( contradiction /* impossible chain */ )
+        next
+          case sign
+          step( solve( Link( $R, pk(x), <P, nv, $R, pi>, sign(<P, nv, $R, pi>, x)
+                       ) ▶₀ #vr ) )
+            case Challenge_PVR
+            step( solve( !Registrar( $R, ~skR ) ▶₁ #vr ) )
+              case Setup_Registrar
+              step( solve( !KU( ~nv ) @ #vk.4 ) )
+                case Registrar_RVR
+                step( solve( !KU( pk(~skR) ) @ #vk.3 ) )
+                  case Setup_Registrar
+                  step( solve( !KU( $R ) @ #vk.4 ) )
+                    case coerce
+                    step( solve( !KD( $R ) ▶₀ #vk.4 ) )
+                      case Provision_Pledge
+                      by step( contradiction /* impossible chain */ )
+                    next
+                      case Registrar_RVR
+                      step( solve( (#vl.2, 0) ~~> (#vk.4, 0) ) )
+                        case d_0_fst
+                        step( solve( (#vr.12, 0) ~~> (#vk.4, 0) ) )
+                          case d_0_fst
+                          by step( contradiction /* impossible chain */ )
+                        next
+                          case d_0_snd
+                          step( solve( (#vr.13, 0) ~~> (#vk.4, 0) ) )
+                            case d_0_fst
+                            step( solve( Link( $R.1, pk(x), <P, nv.1, $R.1, pi>,
+                                               sign(<P, nv.1, $R.1, pi>, x)
+                                         ) ▶₀ #vr.11 ) )
+                              case Challenge_PVR
+                              by step( contradiction /* impossible chain */ )
+                            next
+                              case Onboard_PVR
+                              by step( contradiction /* impossible chain */ )
+                            qed
+                          next
+                            case d_0_snd
+                            step( solve( Link( $R.1, pk(x), <P, nv.1, $R.1, pi>,
+                                               sign(<P, nv.1, $R.1, pi>, x)
+                                         ) ▶₀ #vr.11 ) )
+                              case Challenge_PVR
+                              by step( contradiction /* impossible chain */ )
+                            next
+                              case Onboard_PVR
+                              by step( contradiction /* impossible chain */ )
+                            qed
+                          next
+                            case d_1_2_verifyProof_prove
+                            by step( contradiction /* impossible chain */ )
+                          qed
+                        qed
+                      next
+                        case d_0_snd
+                        step( solve( (#vr.12, 0) ~~> (#vk.4, 0) ) )
+                          case d_0_verify
+                          by step( contradiction /* impossible chain */ )
+                        qed
+                      qed
+                    next
+                      case Setup_CRS
+                      by step( contradiction /* impossible chain */ )
+                    next
+                      case Setup_Registrar
+                      by step( contradiction /* impossible chain */ )
+                    next
+                      case Setup_Set
+                      by step( contradiction /* impossible chain */ )
+                    qed
+                  next
+                    case pub
+                    step( solve( !KU( prove(~crs, <acc(~s), ~nv, $R>, tok(~s, ~u1), ~rnd)
+                                 ) @ #vk.5 ) )
+                      case Registrar_RVR
+                      MIRRORED
+                    next
+                      case c_prove
+                      by step( solve( !KU( ~rnd ) @ #vk.10 ) )
+                    qed
+                  qed
+                next
+                  case c_pk
+                  by step( solve( !KU( ~skR ) @ #vk.6 ) )
+                qed
+              qed
+            qed
+          next
+            case Onboard_PVR
+            step( solve( !Registrar( $R, ~skR ) ▶₁ #vr ) )
+              case Setup_Registrar
+              step( solve( !KU( ~nv ) @ #vk.4 ) )
+                case Registrar_RVR
+                step( solve( !KU( pk(~skR) ) @ #vk.3 ) )
+                  case Setup_Registrar
+                  step( solve( !KU( $R ) @ #vk.4 ) )
+                    case coerce
+                    step( solve( !KD( $R ) ▶₀ #vk.4 ) )
+                      case Provision_Pledge
+                      by step( contradiction /* impossible chain */ )
+                    next
+                      case Registrar_RVR
+                      step( solve( (#vl.2, 0) ~~> (#vk.4, 0) ) )
+                        case d_0_fst
+                        step( solve( (#vr.11, 0) ~~> (#vk.4, 0) ) )
+                          case d_0_fst
+                          by step( contradiction /* impossible chain */ )
+                        next
+                          case d_0_snd
+                          step( solve( (#vr.12, 0) ~~> (#vk.4, 0) ) )
+                            case d_0_fst
+                            step( solve( Link( $R.1, pk(x), <P.1, nv.1, $R.1, pi>,
+                                               sign(<P.1, nv.1, $R.1, pi>, x)
+                                         ) ▶₀ #vr.10 ) )
+                              case Challenge_PVR
+                              by step( contradiction /* impossible chain */ )
+                            next
+                              case Onboard_PVR
+                              by step( contradiction /* impossible chain */ )
+                            qed
+                          next
+                            case d_0_snd
+                            step( solve( Link( $R.1, pk(x), <P.1, nv.1, $R.1, pi>,
+                                               sign(<P.1, nv.1, $R.1, pi>, x)
+                                         ) ▶₀ #vr.10 ) )
+                              case Challenge_PVR
+                              by step( contradiction /* impossible chain */ )
+                            next
+                              case Onboard_PVR
+                              by step( contradiction /* impossible chain */ )
+                            qed
+                          next
+                            case d_1_2_verifyProof_prove
+                            by step( contradiction /* impossible chain */ )
+                          qed
+                        qed
+                      next
+                        case d_0_snd
+                        step( solve( (#vr.11, 0) ~~> (#vk.4, 0) ) )
+                          case d_0_verify
+                          by step( contradiction /* impossible chain */ )
+                        qed
+                      qed
+                    next
+                      case Setup_CRS
+                      by step( contradiction /* impossible chain */ )
+                    next
+                      case Setup_Registrar
+                      by step( contradiction /* impossible chain */ )
+                    next
+                      case Setup_Set
+                      by step( contradiction /* impossible chain */ )
+                    qed
+                  next
+                    case pub
+                    step( solve( !KU( prove(~crs, <acc(~s), ~nv, $R>, tok(~s, ~u), ~rnd)
+                                 ) @ #vk.5 ) )
+                      case Registrar_RVR
+                      MIRRORED
+                    next
+                      case c_prove
+                      by step( solve( !KU( ~rnd ) @ #vk.10 ) )
+                    qed
+                  qed
+                next
+                  case c_pk
+                  by step( solve( !KU( ~skR ) @ #vk.6 ) )
+                qed
+              qed
+            qed
+          qed
+        qed
+      qed
+    next
+      case Setup_CRS
+      by step( contradiction /* impossible chain */ )
+    next
+      case Setup_Registrar
+      by step( contradiction /* impossible chain */ )
+    next
+      case Setup_Set
+      by step( contradiction /* impossible chain */ )
+    qed
+  qed
+next
+  case Rule_Destrd_1_2_verifyProof_prove
+  backward-search
+    case LHS
+    step( simplify )
+    step( solve( !KD( <acc(s), ctx> ) ▶₀ #i ) )
+      case Provision_Pledge
+      step( solve( (#vl, 0) ~~> (#i, 0) ) )
+        case d_0_fst
+        by step( contradiction /* impossible chain */ )
+      next
+        case d_0_snd
+        by step( contradiction /* impossible chain */ )
+      qed
+    next
+      case Registrar_RVR
+      step( solve( (#vl, 0) ~~> (#i, 0) ) )
+        case d_0_fst
+        step( solve( (#vr.1, 0) ~~> (#i, 0) ) )
+          case d_0_fst
+          by step( contradiction /* impossible chain */ )
+        next
+          case d_0_snd
+          step( solve( (#vr.2, 0) ~~> (#i, 0) ) )
+            case d_0_fst
+            step( solve( Link( $R, pk(x), <P, nv, $R, pi>, sign(<P, nv, $R, pi>, x)
+                         ) ▶₀ #vr ) )
+              case Challenge_PVR
+              by step( contradiction /* impossible chain */ )
+            next
+              case Onboard_PVR
+              by step( contradiction /* impossible chain */ )
+            qed
+          next
+            case d_0_snd
+            step( solve( Link( $R, pk(x), <P, nv, $R, pi>, sign(<P, nv, $R, pi>, x)
+                         ) ▶₀ #vr ) )
+              case Challenge_PVR
+              step( solve( (#vr.3, 0) ~~> (#i, 0) ) )
+                case d_2_verifyProof
+                by step( contradiction /* impossible chain */ )
+              qed
+            next
+              case Onboard_PVR
+              step( solve( (#vr.3, 0) ~~> (#i, 0) ) )
+                case d_2_verifyProof
+                by step( contradiction /* impossible chain */ )
+              qed
+            qed
+          next
+            case d_1_2_verifyProof_prove
+            by step( contradiction /* impossible chain */ )
+          next
+            case pair
+            by step( solve( Link( $R, pk(x), <P, acc(s), $R, ctx>,
+                                  sign(<P, acc(s), $R, ctx>, x)
+                            ) ▶₀ #vr ) )
+          qed
+        qed
+      next
+        case d_0_snd
+        step( solve( (#vr.1, 0) ~~> (#i, 0) ) )
+          case d_0_verify
+          by step( contradiction /* impossible chain */ )
+        qed
+      qed
+    next
+      case Setup_CRS
+      by step( contradiction /* impossible chain */ )
+    next
+      case Setup_Registrar
+      by step( contradiction /* impossible chain */ )
+    next
+      case Setup_Set
+      by step( contradiction /* impossible chain */ )
+    qed
+  next
+    case RHS
+    step( simplify )
+    step( solve( !KD( <acc(s), ctx> ) ▶₀ #i ) )
+      case Provision_Pledge
+      step( solve( (#vl, 0) ~~> (#i, 0) ) )
+        case d_0_fst
+        by step( contradiction /* impossible chain */ )
+      next
+        case d_0_snd
+        by step( contradiction /* impossible chain */ )
+      qed
+    next
+      case Registrar_RVR
+      step( solve( (#vl, 0) ~~> (#i, 0) ) )
+        case d_0_fst
+        step( solve( (#vr.1, 0) ~~> (#i, 0) ) )
+          case d_0_fst
+          by step( contradiction /* impossible chain */ )
+        next
+          case d_0_snd
+          step( solve( (#vr.2, 0) ~~> (#i, 0) ) )
+            case d_0_fst
+            step( solve( Link( $R, pk(x), <P, nv, $R, pi>, sign(<P, nv, $R, pi>, x)
+                         ) ▶₀ #vr ) )
+              case Challenge_PVR
+              by step( contradiction /* impossible chain */ )
+            next
+              case Onboard_PVR
+              by step( contradiction /* impossible chain */ )
+            qed
+          next
+            case d_0_snd
+            step( solve( Link( $R, pk(x), <P, nv, $R, pi>, sign(<P, nv, $R, pi>, x)
+                         ) ▶₀ #vr ) )
+              case Challenge_PVR
+              step( solve( (#vr.3, 0) ~~> (#i, 0) ) )
+                case d_2_verifyProof
+                by step( contradiction /* impossible chain */ )
+              qed
+            next
+              case Onboard_PVR
+              step( solve( (#vr.3, 0) ~~> (#i, 0) ) )
+                case d_2_verifyProof
+                by step( contradiction /* impossible chain */ )
+              qed
+            qed
+          next
+            case d_1_2_verifyProof_prove
+            by step( contradiction /* impossible chain */ )
+          next
+            case pair
+            by step( solve( Link( $R, pk(x), <P, acc(s), $R, ctx>,
+                                  sign(<P, acc(s), $R, ctx>, x)
+                            ) ▶₀ #vr ) )
+          qed
+        qed
+      next
+        case d_0_snd
+        step( solve( (#vr.1, 0) ~~> (#i, 0) ) )
+          case d_0_verify
+          by step( contradiction /* impossible chain */ )
+        qed
+      qed
+    next
+      case Setup_CRS
+      by step( contradiction /* impossible chain */ )
+    next
+      case Setup_Registrar
+      by step( contradiction /* impossible chain */ )
+    next
+      case Setup_Set
+      by step( contradiction /* impossible chain */ )
+    qed
+  qed
+next
+  case Rule_Destrd_2_verifyProof
+  backward-search
+    case LHS
+    step( simplify )
+    step( solve( !KD( prove(crs, <acc(s), ctx>, tok(s, u), rnd) ) ▶₀ #i ) )
+      case Provision_Pledge
+      by step( contradiction /* impossible chain */ )
+    next
+      case Registrar_RVR
+      step( solve( (#vl, 0) ~~> (#i, 0) ) )
+        case d_0_fst
+        step( solve( (#vr.1, 0) ~~> (#i, 0) ) )
+          case d_0_fst
+          by step( contradiction /* impossible chain */ )
+        next
+          case d_0_snd
+          step( solve( (#vr.2, 0) ~~> (#i, 0) ) )
+            case d_0_fst
+            step( solve( Link( $R, pk(x), <P, nv, $R, pi>, sign(<P, nv, $R, pi>, x)
+                         ) ▶₀ #vr ) )
+              case Challenge_PVR
+              by step( contradiction /* impossible chain */ )
+            next
+              case Onboard_PVR
+              by step( contradiction /* impossible chain */ )
+            qed
+          next
+            case d_0_snd
+            step( solve( Link( $R, pk(x), <P, nv, $R, pi>, sign(<P, nv, $R, pi>, x)
+                         ) ▶₀ #vr ) )
+              case Challenge_PVR
+              step( solve( (#vr.3, 0) ~~> (#i, 0) ) )
+                case d_2_verifyProof
+                by step( contradiction /* impossible chain */ )
+              next
+                case prove
+                step( solve( !Registrar( $R, ~skR ) ▶₁ #vr ) )
+                  case Setup_Registrar
+                  step( solve( !KU( acc(~s) ) @ #vk.3 ) )
+                    case c_acc
+                    step( solve( !KU( ~crs ) @ #vk.3 ) )
+                      case Setup_CRS
+                      step( solve( !KU( ~nv ) @ #vk.4 ) )
+                        case Registrar_RVR
+                        step( solve( !KU( ~s ) @ #vk.6 ) )
+                          case Setup_Set
+                          step( solve( !KU( $R ) @ #vk.6 ) )
+                            case coerce
+                            step( solve( !KD( $R ) ▶₀ #vk.6 ) )
+                              case Provision_Pledge
+                              by step( contradiction /* impossible chain */ )
+                            next
+                              case Registrar_RVR
+                              step( solve( (#vl.3, 0) ~~> (#vk.6, 0) ) )
+                                case d_0_fst
+                                step( solve( (#vr.14, 0) ~~> (#vk.6, 0) ) )
+                                  case d_0_fst
+                                  by step( contradiction /* impossible chain */ )
+                                next
+                                  case d_0_snd
+                                  step( solve( (#vr.15, 0) ~~> (#vk.6, 0) ) )
+                                    case d_0_fst
+                                    step( solve( Link( $R.1, pk(x), <P, nv.1, $R.1, pi>,
+                                                       sign(<P, nv.1, $R.1, pi>, x)
+                                                 ) ▶₀ #vr.13 ) )
+                                      case Challenge_PVR
+                                      by step( contradiction /* impossible chain */ )
+                                    next
+                                      case Onboard_PVR
+                                      by step( contradiction /* impossible chain */ )
+                                    qed
+                                  next
+                                    case d_0_snd
+                                    step( solve( Link( $R.1, pk(x), <P, nv.1, $R.1, pi>,
+                                                       sign(<P, nv.1, $R.1, pi>, x)
+                                                 ) ▶₀ #vr.13 ) )
+                                      case Challenge_PVR
+                                      by step( contradiction /* impossible chain */ )
+                                    next
+                                      case Onboard_PVR
+                                      by step( contradiction /* impossible chain */ )
+                                    qed
+                                  next
+                                    case d_1_2_verifyProof_prove
+                                    by step( contradiction /* impossible chain */ )
+                                  qed
+                                qed
+                              next
+                                case d_0_snd
+                                step( solve( (#vr.14, 0) ~~> (#vk.6, 0) ) )
+                                  case d_0_verify
+                                  by step( contradiction /* impossible chain */ )
+                                qed
+                              qed
+                            next
+                              case Setup_CRS
+                              by step( contradiction /* impossible chain */ )
+                            next
+                              case Setup_Registrar
+                              by step( contradiction /* impossible chain */ )
+                            next
+                              case Setup_Set
+                              by step( contradiction /* impossible chain */ )
+                            qed
+                          next
+                            case pub
+                            MIRRORED
+                          qed
+                        qed
+                      qed
+                    qed
+                  qed
+                qed
+              qed
+            next
+              case Onboard_PVR
+              step( solve( (#vr.3, 0) ~~> (#i, 0) ) )
+                case d_2_verifyProof
+                by step( contradiction /* impossible chain */ )
+              next
+                case prove
+                step( solve( !Registrar( $R, ~skR ) ▶₁ #vr ) )
+                  case Setup_Registrar
+                  step( solve( !KU( acc(~s) ) @ #vk.3 ) )
+                    case c_acc
+                    step( solve( !KU( ~crs ) @ #vk.3 ) )
+                      case Setup_CRS
+                      step( solve( !KU( ~nv ) @ #vk.4 ) )
+                        case Registrar_RVR
+                        step( solve( !KU( ~s ) @ #vk.6 ) )
+                          case Setup_Set
+                          step( solve( !KU( $R ) @ #vk.6 ) )
+                            case coerce
+                            step( solve( !KD( $R ) ▶₀ #vk.6 ) )
+                              case Provision_Pledge
+                              by step( contradiction /* impossible chain */ )
+                            next
+                              case Registrar_RVR
+                              step( solve( (#vl.3, 0) ~~> (#vk.6, 0) ) )
+                                case d_0_fst
+                                step( solve( (#vr.13, 0) ~~> (#vk.6, 0) ) )
+                                  case d_0_fst
+                                  by step( contradiction /* impossible chain */ )
+                                next
+                                  case d_0_snd
+                                  step( solve( (#vr.14, 0) ~~> (#vk.6, 0) ) )
+                                    case d_0_fst
+                                    step( solve( Link( $R.1, pk(x), <P.1, nv.1, $R.1, pi>,
+                                                       sign(<P.1, nv.1, $R.1, pi>, x)
+                                                 ) ▶₀ #vr.12 ) )
+                                      case Challenge_PVR
+                                      by step( contradiction /* impossible chain */ )
+                                    next
+                                      case Onboard_PVR
+                                      by step( contradiction /* impossible chain */ )
+                                    qed
+                                  next
+                                    case d_0_snd
+                                    step( solve( Link( $R.1, pk(x), <P.1, nv.1, $R.1, pi>,
+                                                       sign(<P.1, nv.1, $R.1, pi>, x)
+                                                 ) ▶₀ #vr.12 ) )
+                                      case Challenge_PVR
+                                      by step( contradiction /* impossible chain */ )
+                                    next
+                                      case Onboard_PVR
+                                      by step( contradiction /* impossible chain */ )
+                                    qed
+                                  next
+                                    case d_1_2_verifyProof_prove
+                                    by step( contradiction /* impossible chain */ )
+                                  qed
+                                qed
+                              next
+                                case d_0_snd
+                                step( solve( (#vr.13, 0) ~~> (#vk.6, 0) ) )
+                                  case d_0_verify
+                                  by step( contradiction /* impossible chain */ )
+                                qed
+                              qed
+                            next
+                              case Setup_CRS
+                              by step( contradiction /* impossible chain */ )
+                            next
+                              case Setup_Registrar
+                              by step( contradiction /* impossible chain */ )
+                            next
+                              case Setup_Set
+                              by step( contradiction /* impossible chain */ )
+                            qed
+                          next
+                            case pub
+                            MIRRORED
+                          qed
+                        qed
+                      qed
+                    qed
+                  qed
+                qed
+              qed
+            qed
+          next
+            case d_1_2_verifyProof_prove
+            by step( contradiction /* impossible chain */ )
+          qed
+        qed
+      next
+        case d_0_snd
+        step( solve( (#vr.1, 0) ~~> (#i, 0) ) )
+          case d_0_verify
+          by step( contradiction /* impossible chain */ )
+        qed
+      qed
+    next
+      case Setup_CRS
+      by step( contradiction /* impossible chain */ )
+    next
+      case Setup_Registrar
+      by step( contradiction /* impossible chain */ )
+    next
+      case Setup_Set
+      by step( contradiction /* impossible chain */ )
+    qed
+  next
+    case RHS
+    step( simplify )
+    step( solve( !KD( prove(crs, <acc(s), ctx>, tok(s, u), rnd) ) ▶₀ #i ) )
+      case Provision_Pledge
+      by step( contradiction /* impossible chain */ )
+    next
+      case Registrar_RVR
+      step( solve( (#vl, 0) ~~> (#i, 0) ) )
+        case d_0_fst
+        step( solve( (#vr.1, 0) ~~> (#i, 0) ) )
+          case d_0_fst
+          by step( contradiction /* impossible chain */ )
+        next
+          case d_0_snd
+          step( solve( (#vr.2, 0) ~~> (#i, 0) ) )
+            case d_0_fst
+            step( solve( Link( $R, pk(x), <P, nv, $R, pi>, sign(<P, nv, $R, pi>, x)
+                         ) ▶₀ #vr ) )
+              case Challenge_PVR
+              by step( contradiction /* impossible chain */ )
+            next
+              case Onboard_PVR
+              by step( contradiction /* impossible chain */ )
+            qed
+          next
+            case d_0_snd
+            step( solve( Link( $R, pk(x), <P, nv, $R, pi>, sign(<P, nv, $R, pi>, x)
+                         ) ▶₀ #vr ) )
+              case Challenge_PVR
+              step( solve( (#vr.3, 0) ~~> (#i, 0) ) )
+                case d_2_verifyProof
+                by step( contradiction /* impossible chain */ )
+              next
+                case prove
+                step( solve( !Registrar( $R, ~skR ) ▶₁ #vr ) )
+                  case Setup_Registrar
+                  step( solve( !KU( acc(~s) ) @ #vk.3 ) )
+                    case c_acc
+                    step( solve( !KU( ~crs ) @ #vk.3 ) )
+                      case Setup_CRS
+                      step( solve( !KU( ~nv ) @ #vk.4 ) )
+                        case Registrar_RVR
+                        step( solve( !KU( ~s ) @ #vk.6 ) )
+                          case Setup_Set
+                          step( solve( !KU( $R ) @ #vk.6 ) )
+                            case coerce
+                            step( solve( !KD( $R ) ▶₀ #vk.6 ) )
+                              case Provision_Pledge
+                              by step( contradiction /* impossible chain */ )
+                            next
+                              case Registrar_RVR
+                              step( solve( (#vl.3, 0) ~~> (#vk.6, 0) ) )
+                                case d_0_fst
+                                step( solve( (#vr.14, 0) ~~> (#vk.6, 0) ) )
+                                  case d_0_fst
+                                  by step( contradiction /* impossible chain */ )
+                                next
+                                  case d_0_snd
+                                  step( solve( (#vr.15, 0) ~~> (#vk.6, 0) ) )
+                                    case d_0_fst
+                                    step( solve( Link( $R.1, pk(x), <P, nv.1, $R.1, pi>,
+                                                       sign(<P, nv.1, $R.1, pi>, x)
+                                                 ) ▶₀ #vr.13 ) )
+                                      case Challenge_PVR
+                                      by step( contradiction /* impossible chain */ )
+                                    next
+                                      case Onboard_PVR
+                                      by step( contradiction /* impossible chain */ )
+                                    qed
+                                  next
+                                    case d_0_snd
+                                    step( solve( Link( $R.1, pk(x), <P, nv.1, $R.1, pi>,
+                                                       sign(<P, nv.1, $R.1, pi>, x)
+                                                 ) ▶₀ #vr.13 ) )
+                                      case Challenge_PVR
+                                      by step( contradiction /* impossible chain */ )
+                                    next
+                                      case Onboard_PVR
+                                      by step( contradiction /* impossible chain */ )
+                                    qed
+                                  next
+                                    case d_1_2_verifyProof_prove
+                                    by step( contradiction /* impossible chain */ )
+                                  qed
+                                qed
+                              next
+                                case d_0_snd
+                                step( solve( (#vr.14, 0) ~~> (#vk.6, 0) ) )
+                                  case d_0_verify
+                                  by step( contradiction /* impossible chain */ )
+                                qed
+                              qed
+                            next
+                              case Setup_CRS
+                              by step( contradiction /* impossible chain */ )
+                            next
+                              case Setup_Registrar
+                              by step( contradiction /* impossible chain */ )
+                            next
+                              case Setup_Set
+                              by step( contradiction /* impossible chain */ )
+                            qed
+                          next
+                            case pub
+                            MIRRORED
+                          qed
+                        qed
+                      qed
+                    qed
+                  qed
+                qed
+              qed
+            next
+              case Onboard_PVR
+              step( solve( (#vr.3, 0) ~~> (#i, 0) ) )
+                case d_2_verifyProof
+                by step( contradiction /* impossible chain */ )
+              next
+                case prove
+                step( solve( !Registrar( $R, ~skR ) ▶₁ #vr ) )
+                  case Setup_Registrar
+                  step( solve( !KU( acc(~s) ) @ #vk.3 ) )
+                    case c_acc
+                    step( solve( !KU( ~crs ) @ #vk.3 ) )
+                      case Setup_CRS
+                      step( solve( !KU( ~nv ) @ #vk.4 ) )
+                        case Registrar_RVR
+                        step( solve( !KU( ~s ) @ #vk.6 ) )
+                          case Setup_Set
+                          step( solve( !KU( $R ) @ #vk.6 ) )
+                            case coerce
+                            step( solve( !KD( $R ) ▶₀ #vk.6 ) )
+                              case Provision_Pledge
+                              by step( contradiction /* impossible chain */ )
+                            next
+                              case Registrar_RVR
+                              step( solve( (#vl.3, 0) ~~> (#vk.6, 0) ) )
+                                case d_0_fst
+                                step( solve( (#vr.13, 0) ~~> (#vk.6, 0) ) )
+                                  case d_0_fst
+                                  by step( contradiction /* impossible chain */ )
+                                next
+                                  case d_0_snd
+                                  step( solve( (#vr.14, 0) ~~> (#vk.6, 0) ) )
+                                    case d_0_fst
+                                    step( solve( Link( $R.1, pk(x), <P.1, nv.1, $R.1, pi>,
+                                                       sign(<P.1, nv.1, $R.1, pi>, x)
+                                                 ) ▶₀ #vr.12 ) )
+                                      case Challenge_PVR
+                                      by step( contradiction /* impossible chain */ )
+                                    next
+                                      case Onboard_PVR
+                                      by step( contradiction /* impossible chain */ )
+                                    qed
+                                  next
+                                    case d_0_snd
+                                    step( solve( Link( $R.1, pk(x), <P.1, nv.1, $R.1, pi>,
+                                                       sign(<P.1, nv.1, $R.1, pi>, x)
+                                                 ) ▶₀ #vr.12 ) )
+                                      case Challenge_PVR
+                                      by step( contradiction /* impossible chain */ )
+                                    next
+                                      case Onboard_PVR
+                                      by step( contradiction /* impossible chain */ )
+                                    qed
+                                  next
+                                    case d_1_2_verifyProof_prove
+                                    by step( contradiction /* impossible chain */ )
+                                  qed
+                                qed
+                              next
+                                case d_0_snd
+                                step( solve( (#vr.13, 0) ~~> (#vk.6, 0) ) )
+                                  case d_0_verify
+                                  by step( contradiction /* impossible chain */ )
+                                qed
+                              qed
+                            next
+                              case Setup_CRS
+                              by step( contradiction /* impossible chain */ )
+                            next
+                              case Setup_Registrar
+                              by step( contradiction /* impossible chain */ )
+                            next
+                              case Setup_Set
+                              by step( contradiction /* impossible chain */ )
+                            qed
+                          next
+                            case pub
+                            MIRRORED
+                          qed
+                        qed
+                      qed
+                    qed
+                  qed
+                qed
+              qed
+            qed
+          next
+            case d_1_2_verifyProof_prove
+            by step( contradiction /* impossible chain */ )
+          qed
+        qed
+      next
+        case d_0_snd
+        step( solve( (#vr.1, 0) ~~> (#i, 0) ) )
+          case d_0_verify
+          by step( contradiction /* impossible chain */ )
+        qed
+      qed
+    next
+      case Setup_CRS
+      by step( contradiction /* impossible chain */ )
+    next
+      case Setup_Registrar
+      by step( contradiction /* impossible chain */ )
+    next
+      case Setup_Set
+      by step( contradiction /* impossible chain */ )
+    qed
+  qed
+next
+  case Rule_Equality
+  backward-search
+    case LHS
+    step( simplify )
+    step( solve( !KD( x ) ▶₁ #i ) )
+      case Provision_Pledge
+      step( solve( (#vl, 0) ~~> (#i, 1) ) )
+        case d_0_fst
+        step( solve( (#vr.1, 0) ~~> (#i, 1) ) )
+          case Var_fresh_u
+          step( solve( !Set( ~s ) ▶₂ #vr ) )
+            case Setup_Set
+            step( solve( !KU( ~u ) @ #vk ) )
+              case Provision_Pledge
+              MIRRORED
+            qed
+          qed
+        qed
+      next
+        case d_0_snd
+        step( solve( (#vr.1, 0) ~~> (#i, 1) ) )
+          case Var_fresh_skP
+          step( solve( !Set( ~s ) ▶₂ #vr ) )
+            case Setup_Set
+            step( solve( !KU( ~skP ) @ #vk ) )
+              case Provision_Pledge
+              MIRRORED
+            qed
+          qed
+        qed
+      next
+        case pair
+        step( solve( !Set( ~s ) ▶₂ #vr ) )
+          case Setup_Set
+          step( solve( !KU( ~u ) @ #vk.1 ) )
+            case Provision_Pledge
+            step( solve( !KU( ~skP ) @ #vk.2 ) )
+              case Provision_Pledge
+              MIRRORED
+            qed
+          qed
+        qed
+      qed
+    next
+      case Registrar_RVR
+      step( solve( (#vl, 0) ~~> (#i, 1) ) )
+        case d_0_fst
+        step( solve( (#vr.1, 0) ~~> (#i, 1) ) )
+          case d_0_fst
+          step( solve( (#vr.2, 0) ~~> (#i, 1) ) )
+            case Var_pub_R
+            step( solve( Link( $R, pk(x), <P, nv, $R, pi>, sign(<P, nv, $R, pi>, x)
+                         ) ▶₀ #vr ) )
+              case Challenge_PVR
+              step( solve( !Registrar( $R, ~skR ) ▶₁ #vr ) )
+                case Setup_Registrar
+                step( solve( !KU( $R ) @ #vk ) )
+                  case coerce
+                  step( solve( !KD( $R ) ▶₀ #vk ) )
+                    case Provision_Pledge
+                    by step( contradiction /* impossible chain */ )
+                  next
+                    case Registrar_RVR
+                    step( solve( (#vl.1, 0) ~~> (#vk, 0) ) )
+                      case d_0_fst
+                      step( solve( (#vr.10, 0) ~~> (#vk, 0) ) )
+                        case d_0_fst
+                        by step( contradiction /* impossible chain */ )
+                      next
+                        case d_0_snd
+                        step( solve( (#vr.11, 0) ~~> (#vk, 0) ) )
+                          case d_0_fst
+                          step( solve( Link( $R.1, pk(x), <P, nv.1, $R.1, pi>,
+                                             sign(<P, nv.1, $R.1, pi>, x)
+                                       ) ▶₀ #vr.9 ) )
+                            case Challenge_PVR
+                            by step( contradiction /* impossible chain */ )
+                          next
+                            case Onboard_PVR
+                            by step( contradiction /* impossible chain */ )
+                          qed
+                        next
+                          case d_0_snd
+                          step( solve( Link( $R.1, pk(x), <P, nv.1, $R.1, pi>,
+                                             sign(<P, nv.1, $R.1, pi>, x)
+                                       ) ▶₀ #vr.9 ) )
+                            case Challenge_PVR
+                            by step( contradiction /* impossible chain */ )
+                          next
+                            case Onboard_PVR
+                            by step( contradiction /* impossible chain */ )
+                          qed
+                        next
+                          case d_1_2_verifyProof_prove
+                          by step( contradiction /* impossible chain */ )
+                        qed
+                      qed
+                    next
+                      case d_0_snd
+                      step( solve( (#vr.10, 0) ~~> (#vk, 0) ) )
+                        case d_0_verify
+                        by step( contradiction /* impossible chain */ )
+                      qed
+                    qed
+                  next
+                    case Setup_CRS
+                    by step( contradiction /* impossible chain */ )
+                  next
+                    case Setup_Registrar
+                    by step( contradiction /* impossible chain */ )
+                  next
+                    case Setup_Set
+                    by step( contradiction /* impossible chain */ )
+                  qed
+                next
+                  case pub
+                  MIRRORED
+                qed
+              qed
+            next
+              case Onboard_PVR
+              step( solve( !Registrar( $R, ~skR ) ▶₁ #vr ) )
+                case Setup_Registrar
+                step( solve( !KU( $R ) @ #vk ) )
+                  case coerce
+                  step( solve( !KD( $R ) ▶₀ #vk ) )
+                    case Provision_Pledge
+                    by step( contradiction /* impossible chain */ )
+                  next
+                    case Registrar_RVR
+                    step( solve( (#vl.1, 0) ~~> (#vk, 0) ) )
+                      case d_0_fst
+                      step( solve( (#vr.9, 0) ~~> (#vk, 0) ) )
+                        case d_0_fst
+                        by step( contradiction /* impossible chain */ )
+                      next
+                        case d_0_snd
+                        step( solve( (#vr.10, 0) ~~> (#vk, 0) ) )
+                          case d_0_fst
+                          step( solve( Link( $R.1, pk(x), <P.1, nv.1, $R.1, pi>,
+                                             sign(<P.1, nv.1, $R.1, pi>, x)
+                                       ) ▶₀ #vr.8 ) )
+                            case Challenge_PVR
+                            by step( contradiction /* impossible chain */ )
+                          next
+                            case Onboard_PVR
+                            by step( contradiction /* impossible chain */ )
+                          qed
+                        next
+                          case d_0_snd
+                          step( solve( Link( $R.1, pk(x), <P.1, nv.1, $R.1, pi>,
+                                             sign(<P.1, nv.1, $R.1, pi>, x)
+                                       ) ▶₀ #vr.8 ) )
+                            case Challenge_PVR
+                            by step( contradiction /* impossible chain */ )
+                          next
+                            case Onboard_PVR
+                            by step( contradiction /* impossible chain */ )
+                          qed
+                        next
+                          case d_1_2_verifyProof_prove
+                          by step( contradiction /* impossible chain */ )
+                        qed
+                      qed
+                    next
+                      case d_0_snd
+                      step( solve( (#vr.9, 0) ~~> (#vk, 0) ) )
+                        case d_0_verify
+                        by step( contradiction /* impossible chain */ )
+                      qed
+                    qed
+                  next
+                    case Setup_CRS
+                    by step( contradiction /* impossible chain */ )
+                  next
+                    case Setup_Registrar
+                    by step( contradiction /* impossible chain */ )
+                  next
+                    case Setup_Set
+                    by step( contradiction /* impossible chain */ )
+                  qed
+                next
+                  case pub
+                  MIRRORED
+                qed
+              qed
+            qed
+          qed
+        next
+          case d_0_snd
+          step( solve( (#vr.2, 0) ~~> (#i, 1) ) )
+            case d_0_fst
+            step( solve( Link( $R, pk(x.1), <P, nv, $R, pi>,
+                               sign(<P, nv, $R, pi>, x.1)
+                         ) ▶₀ #vr ) )
+              case Challenge_PVR
+              step( solve( (#vr.3, 0) ~~> (#i, 1) ) )
+                case Var_fresh_nv
+                step( solve( !Registrar( $R, ~skR ) ▶₁ #vr ) )
+                  case Setup_Registrar
+                  step( solve( !KU( ~nv ) @ #vk ) )
+                    case Registrar_RVR
+                    MIRRORED
+                  qed
+                qed
+              qed
+            next
+              case Onboard_PVR
+              step( solve( (#vr.3, 0) ~~> (#i, 1) ) )
+                case Var_fresh_nv
+                step( solve( !Registrar( $R, ~skR ) ▶₁ #vr ) )
+                  case Setup_Registrar
+                  step( solve( !KU( ~nv ) @ #vk ) )
+                    case Registrar_RVR
+                    MIRRORED
+                  qed
+                qed
+              qed
+            qed
+          next
+            case d_0_snd
+            step( solve( Link( $R, pk(x.1), <P, nv, $R, pi>,
+                               sign(<P, nv, $R, pi>, x.1)
+                         ) ▶₀ #vr ) )
+              case Challenge_PVR
+              step( solve( (#vr.3, 0) ~~> (#i, 1) ) )
+                case d_2_verifyProof
+                step( solve( (#vr.9, 0) ~~> (#i, 1) ) )
+                  case correctProof
+                  step( solve( !Registrar( $R, ~skR ) ▶₁ #vr ) )
+                    case Setup_Registrar
+                    step( solve( !KU( acc(~s) ) @ #vk.4 ) )
+                      case c_acc
+                      step( solve( !KU( ~crs ) @ #vk.4 ) )
+                        case Setup_CRS
+                        step( solve( !KU( ~nv ) @ #vk.5 ) )
+                          case Registrar_RVR
+                          step( solve( !KU( ~s ) @ #vk.7 ) )
+                            case Setup_Set
+                            step( solve( !KU( $R ) @ #vk.7 ) )
+                              case coerce
+                              step( solve( !KD( $R ) ▶₀ #vk.6 ) )
+                                case Provision_Pledge
+                                by step( contradiction /* impossible chain */ )
+                              next
+                                case Registrar_RVR
+                                step( solve( (#vl.3, 0) ~~> (#vk.6, 0) ) )
+                                  case d_0_fst
+                                  step( solve( (#vr.15, 0) ~~> (#vk.6, 0) ) )
+                                    case d_0_fst
+                                    by step( contradiction /* impossible chain */ )
+                                  next
+                                    case d_0_snd
+                                    step( solve( (#vr.16, 0) ~~> (#vk.6, 0) ) )
+                                      case d_0_fst
+                                      step( solve( Link( $R.1, pk(x), <P, nv.1, $R.1, pi>,
+                                                         sign(<P, nv.1, $R.1, pi>, x)
+                                                   ) ▶₀ #vr.14 ) )
+                                        case Challenge_PVR
+                                        by step( contradiction /* impossible chain */ )
+                                      next
+                                        case Onboard_PVR
+                                        by step( contradiction /* impossible chain */ )
+                                      qed
+                                    next
+                                      case d_0_snd
+                                      step( solve( Link( $R.1, pk(x), <P, nv.1, $R.1, pi>,
+                                                         sign(<P, nv.1, $R.1, pi>, x)
+                                                   ) ▶₀ #vr.14 ) )
+                                        case Challenge_PVR
+                                        by step( contradiction /* impossible chain */ )
+                                      next
+                                        case Onboard_PVR
+                                        by step( contradiction /* impossible chain */ )
+                                      qed
+                                    next
+                                      case d_1_2_verifyProof_prove
+                                      by step( contradiction /* impossible chain */ )
+                                    qed
+                                  qed
+                                next
+                                  case d_0_snd
+                                  step( solve( (#vr.15, 0) ~~> (#vk.6, 0) ) )
+                                    case d_0_verify
+                                    by step( contradiction /* impossible chain */ )
+                                  qed
+                                qed
+                              next
+                                case Setup_CRS
+                                by step( contradiction /* impossible chain */ )
+                              next
+                                case Setup_Registrar
+                                by step( contradiction /* impossible chain */ )
+                              next
+                                case Setup_Set
+                                by step( contradiction /* impossible chain */ )
+                              qed
+                            next
+                              case pub
+                              step( solve( !KU( correctProof ) @ #vk.7 ) )
+                                case c_correctProof
+                                MIRRORED
+                              next
+                                case coerce
+                                step( solve( !KD( correctProof ) ▶₀ #vk.7 ) )
+                                  case Provision_Pledge
+                                  by step( contradiction /* impossible chain */ )
+                                next
+                                  case Registrar_RVR
+                                  step( solve( (#vl.3, 0) ~~> (#vk.7, 0) ) )
+                                    case d_0_fst
+                                    step( solve( (#vr.15, 0) ~~> (#vk.7, 0) ) )
+                                      case d_0_fst
+                                      by step( contradiction /* impossible chain */ )
+                                    next
+                                      case d_0_snd
+                                      step( solve( (#vr.16, 0) ~~> (#vk.7, 0) ) )
+                                        case d_0_fst
+                                        step( solve( Link( $R.1, pk(x), <P, nv.1, $R.1, pi>,
+                                                           sign(<P, nv.1, $R.1, pi>, x)
+                                                     ) ▶₀ #vr.14 ) )
+                                          case Challenge_PVR
+                                          by step( contradiction /* impossible chain */ )
+                                        next
+                                          case Onboard_PVR
+                                          by step( contradiction /* impossible chain */ )
+                                        qed
+                                      next
+                                        case d_0_snd
+                                        step( solve( Link( $R.1, pk(x), <P, nv.1, $R.1, pi>,
+                                                           sign(<P, nv.1, $R.1, pi>, x)
+                                                     ) ▶₀ #vr.14 ) )
+                                          case Challenge_PVR
+                                          by step( contradiction /* impossible chain */ )
+                                        next
+                                          case Onboard_PVR
+                                          by step( contradiction /* impossible chain */ )
+                                        qed
+                                      next
+                                        case d_1_2_verifyProof_prove
+                                        by step( contradiction /* impossible chain */ )
+                                      qed
+                                    qed
+                                  next
+                                    case d_0_snd
+                                    step( solve( (#vr.15, 0) ~~> (#vk.7, 0) ) )
+                                      case d_0_verify
+                                      by step( contradiction /* impossible chain */ )
+                                    qed
+                                  qed
+                                next
+                                  case Setup_CRS
+                                  by step( contradiction /* impossible chain */ )
+                                next
+                                  case Setup_Registrar
+                                  by step( contradiction /* impossible chain */ )
+                                next
+                                  case Setup_Set
+                                  by step( contradiction /* impossible chain */ )
+                                qed
+                              qed
+                            qed
+                          qed
+                        qed
+                      qed
+                    qed
+                  qed
+                qed
+              next
+                case prove
+                step( solve( !Registrar( $R, ~skR ) ▶₁ #vr ) )
+                  case Setup_Registrar
+                  step( solve( !KU( prove(~crs, <acc(~s), ~nv, $R>, tok(~s, ~u0), ~rnd)
+                               ) @ #vk ) )
+                    case Registrar_RVR
+                    MIRRORED
+                  next
+                    case c_prove
+                    by step( solve( !KU( ~rnd ) @ #vk.5 ) )
+                  qed
+                qed
+              qed
+            next
+              case Onboard_PVR
+              step( solve( (#vr.3, 0) ~~> (#i, 1) ) )
+                case d_2_verifyProof
+                step( solve( (#vr.8, 0) ~~> (#i, 1) ) )
+                  case correctProof
+                  step( solve( !Registrar( $R, ~skR ) ▶₁ #vr ) )
+                    case Setup_Registrar
+                    step( solve( !KU( acc(~s) ) @ #vk.4 ) )
+                      case c_acc
+                      step( solve( !KU( ~crs ) @ #vk.4 ) )
+                        case Setup_CRS
+                        step( solve( !KU( ~nv ) @ #vk.5 ) )
+                          case Registrar_RVR
+                          step( solve( !KU( ~s ) @ #vk.7 ) )
+                            case Setup_Set
+                            step( solve( !KU( $R ) @ #vk.7 ) )
+                              case coerce
+                              step( solve( !KD( $R ) ▶₀ #vk.6 ) )
+                                case Provision_Pledge
+                                by step( contradiction /* impossible chain */ )
+                              next
+                                case Registrar_RVR
+                                step( solve( (#vl.3, 0) ~~> (#vk.6, 0) ) )
+                                  case d_0_fst
+                                  step( solve( (#vr.14, 0) ~~> (#vk.6, 0) ) )
+                                    case d_0_fst
+                                    by step( contradiction /* impossible chain */ )
+                                  next
+                                    case d_0_snd
+                                    step( solve( (#vr.15, 0) ~~> (#vk.6, 0) ) )
+                                      case d_0_fst
+                                      step( solve( Link( $R.1, pk(x), <P.1, nv.1, $R.1, pi>,
+                                                         sign(<P.1, nv.1, $R.1, pi>, x)
+                                                   ) ▶₀ #vr.13 ) )
+                                        case Challenge_PVR
+                                        by step( contradiction /* impossible chain */ )
+                                      next
+                                        case Onboard_PVR
+                                        by step( contradiction /* impossible chain */ )
+                                      qed
+                                    next
+                                      case d_0_snd
+                                      step( solve( Link( $R.1, pk(x), <P.1, nv.1, $R.1, pi>,
+                                                         sign(<P.1, nv.1, $R.1, pi>, x)
+                                                   ) ▶₀ #vr.13 ) )
+                                        case Challenge_PVR
+                                        by step( contradiction /* impossible chain */ )
+                                      next
+                                        case Onboard_PVR
+                                        by step( contradiction /* impossible chain */ )
+                                      qed
+                                    next
+                                      case d_1_2_verifyProof_prove
+                                      by step( contradiction /* impossible chain */ )
+                                    qed
+                                  qed
+                                next
+                                  case d_0_snd
+                                  step( solve( (#vr.14, 0) ~~> (#vk.6, 0) ) )
+                                    case d_0_verify
+                                    by step( contradiction /* impossible chain */ )
+                                  qed
+                                qed
+                              next
+                                case Setup_CRS
+                                by step( contradiction /* impossible chain */ )
+                              next
+                                case Setup_Registrar
+                                by step( contradiction /* impossible chain */ )
+                              next
+                                case Setup_Set
+                                by step( contradiction /* impossible chain */ )
+                              qed
+                            next
+                              case pub
+                              step( solve( !KU( correctProof ) @ #vk.7 ) )
+                                case c_correctProof
+                                MIRRORED
+                              next
+                                case coerce
+                                step( solve( !KD( correctProof ) ▶₀ #vk.7 ) )
+                                  case Provision_Pledge
+                                  by step( contradiction /* impossible chain */ )
+                                next
+                                  case Registrar_RVR
+                                  step( solve( (#vl.3, 0) ~~> (#vk.7, 0) ) )
+                                    case d_0_fst
+                                    step( solve( (#vr.14, 0) ~~> (#vk.7, 0) ) )
+                                      case d_0_fst
+                                      by step( contradiction /* impossible chain */ )
+                                    next
+                                      case d_0_snd
+                                      step( solve( (#vr.15, 0) ~~> (#vk.7, 0) ) )
+                                        case d_0_fst
+                                        step( solve( Link( $R.1, pk(x), <P.1, nv.1, $R.1, pi>,
+                                                           sign(<P.1, nv.1, $R.1, pi>, x)
+                                                     ) ▶₀ #vr.13 ) )
+                                          case Challenge_PVR
+                                          by step( contradiction /* impossible chain */ )
+                                        next
+                                          case Onboard_PVR
+                                          by step( contradiction /* impossible chain */ )
+                                        qed
+                                      next
+                                        case d_0_snd
+                                        step( solve( Link( $R.1, pk(x), <P.1, nv.1, $R.1, pi>,
+                                                           sign(<P.1, nv.1, $R.1, pi>, x)
+                                                     ) ▶₀ #vr.13 ) )
+                                          case Challenge_PVR
+                                          by step( contradiction /* impossible chain */ )
+                                        next
+                                          case Onboard_PVR
+                                          by step( contradiction /* impossible chain */ )
+                                        qed
+                                      next
+                                        case d_1_2_verifyProof_prove
+                                        by step( contradiction /* impossible chain */ )
+                                      qed
+                                    qed
+                                  next
+                                    case d_0_snd
+                                    step( solve( (#vr.14, 0) ~~> (#vk.7, 0) ) )
+                                      case d_0_verify
+                                      by step( contradiction /* impossible chain */ )
+                                    qed
+                                  qed
+                                next
+                                  case Setup_CRS
+                                  by step( contradiction /* impossible chain */ )
+                                next
+                                  case Setup_Registrar
+                                  by step( contradiction /* impossible chain */ )
+                                next
+                                  case Setup_Set
+                                  by step( contradiction /* impossible chain */ )
+                                qed
+                              qed
+                            qed
+                          qed
+                        qed
+                      qed
+                    qed
+                  qed
+                qed
+              next
+                case prove
+                step( solve( !Registrar( $R, ~skR ) ▶₁ #vr ) )
+                  case Setup_Registrar
+                  step( solve( !KU( prove(~crs, <acc(~s), ~nv, $R>, tok(~s, ~u), ~rnd)
+                               ) @ #vk ) )
+                    case Registrar_RVR
+                    MIRRORED
+                  next
+                    case c_prove
+                    by step( solve( !KU( ~rnd ) @ #vk.5 ) )
+                  qed
+                qed
+              qed
+            qed
+          next
+            case d_1_2_verifyProof_prove
+            step( solve( (#vr.3, 0) ~~> (#i, 1) ) )
+              case correctProof
+              by step( solve( Link( $R, pk(x), <P, acc(s), $R, pi>,
+                                    sign(<P, acc(s), $R, pi>, x)
+                              ) ▶₀ #vr ) )
+            qed
+          next
+            case pair
+            step( solve( Link( $R, pk(x), <P, nv, $R, pi>, sign(<P, nv, $R, pi>, x)
+                         ) ▶₀ #vr ) )
+              case Challenge_PVR
+              step( solve( !Registrar( $R, ~skR ) ▶₁ #vr ) )
+                case Setup_Registrar
+                step( solve( !KU( ~nv ) @ #vk.1 ) )
+                  case Registrar_RVR
+                  step( solve( !KU( prove(~crs, <acc(~s), ~nv, $R>, tok(~s, ~u0), ~rnd)
+                               ) @ #vk.2 ) )
+                    case Registrar_RVR
+                    MIRRORED
+                  next
+                    case c_prove
+                    by step( solve( !KU( ~rnd ) @ #vk.7 ) )
+                  qed
+                qed
+              qed
+            next
+              case Onboard_PVR
+              step( solve( !Registrar( $R, ~skR ) ▶₁ #vr ) )
+                case Setup_Registrar
+                step( solve( !KU( ~nv ) @ #vk.1 ) )
+                  case Registrar_RVR
+                  step( solve( !KU( prove(~crs, <acc(~s), ~nv, $R>, tok(~s, ~u), ~rnd)
+                               ) @ #vk.2 ) )
+                    case Registrar_RVR
+                    MIRRORED
+                  next
+                    case c_prove
+                    by step( solve( !KU( ~rnd ) @ #vk.7 ) )
+                  qed
+                qed
+              qed
+            qed
+          qed
+        next
+          case pair
+          step( solve( Link( $R, pk(x), <P, nv, $R, pi>, sign(<P, nv, $R, pi>, x)
+                       ) ▶₀ #vr ) )
+            case Challenge_PVR
+            step( solve( !Registrar( $R, ~skR ) ▶₁ #vr ) )
+              case Setup_Registrar
+              step( solve( !KU( ~nv ) @ #vk.3 ) )
+                case Registrar_RVR
+                step( solve( !KU( $R ) @ #vk.3 ) )
+                  case coerce
+                  step( solve( !KD( $R ) ▶₀ #vk.3 ) )
+                    case Provision_Pledge
+                    by step( contradiction /* impossible chain */ )
+                  next
+                    case Registrar_RVR
+                    step( solve( (#vl.1, 0) ~~> (#vk.3, 0) ) )
+                      case d_0_fst
+                      step( solve( (#vr.12, 0) ~~> (#vk.3, 0) ) )
+                        case d_0_fst
+                        by step( contradiction /* impossible chain */ )
+                      next
+                        case d_0_snd
+                        step( solve( (#vr.13, 0) ~~> (#vk.3, 0) ) )
+                          case d_0_fst
+                          step( solve( Link( $R.1, pk(x), <P, nv.1, $R.1, pi>,
+                                             sign(<P, nv.1, $R.1, pi>, x)
+                                       ) ▶₀ #vr.11 ) )
+                            case Challenge_PVR
+                            by step( contradiction /* impossible chain */ )
+                          next
+                            case Onboard_PVR
+                            by step( contradiction /* impossible chain */ )
+                          qed
+                        next
+                          case d_0_snd
+                          step( solve( Link( $R.1, pk(x), <P, nv.1, $R.1, pi>,
+                                             sign(<P, nv.1, $R.1, pi>, x)
+                                       ) ▶₀ #vr.11 ) )
+                            case Challenge_PVR
+                            by step( contradiction /* impossible chain */ )
+                          next
+                            case Onboard_PVR
+                            by step( contradiction /* impossible chain */ )
+                          qed
+                        next
+                          case d_1_2_verifyProof_prove
+                          by step( contradiction /* impossible chain */ )
+                        qed
+                      qed
+                    next
+                      case d_0_snd
+                      step( solve( (#vr.12, 0) ~~> (#vk.3, 0) ) )
+                        case d_0_verify
+                        by step( contradiction /* impossible chain */ )
+                      qed
+                    qed
+                  next
+                    case Setup_CRS
+                    by step( contradiction /* impossible chain */ )
+                  next
+                    case Setup_Registrar
+                    by step( contradiction /* impossible chain */ )
+                  next
+                    case Setup_Set
+                    by step( contradiction /* impossible chain */ )
+                  qed
+                next
+                  case pub
+                  step( solve( !KU( prove(~crs, <acc(~s), ~nv, $R>, tok(~s, ~u0), ~rnd)
+                               ) @ #vk.4 ) )
+                    case Registrar_RVR
+                    MIRRORED
+                  next
+                    case c_prove
+                    by step( solve( !KU( ~rnd ) @ #vk.9 ) )
+                  qed
+                qed
+              qed
+            qed
+          next
+            case Onboard_PVR
+            step( solve( !Registrar( $R, ~skR ) ▶₁ #vr ) )
+              case Setup_Registrar
+              step( solve( !KU( ~nv ) @ #vk.3 ) )
+                case Registrar_RVR
+                step( solve( !KU( $R ) @ #vk.3 ) )
+                  case coerce
+                  step( solve( !KD( $R ) ▶₀ #vk.3 ) )
+                    case Provision_Pledge
+                    by step( contradiction /* impossible chain */ )
+                  next
+                    case Registrar_RVR
+                    step( solve( (#vl.1, 0) ~~> (#vk.3, 0) ) )
+                      case d_0_fst
+                      step( solve( (#vr.11, 0) ~~> (#vk.3, 0) ) )
+                        case d_0_fst
+                        by step( contradiction /* impossible chain */ )
+                      next
+                        case d_0_snd
+                        step( solve( (#vr.12, 0) ~~> (#vk.3, 0) ) )
+                          case d_0_fst
+                          step( solve( Link( $R.1, pk(x), <P.1, nv.1, $R.1, pi>,
+                                             sign(<P.1, nv.1, $R.1, pi>, x)
+                                       ) ▶₀ #vr.10 ) )
+                            case Challenge_PVR
+                            by step( contradiction /* impossible chain */ )
+                          next
+                            case Onboard_PVR
+                            by step( contradiction /* impossible chain */ )
+                          qed
+                        next
+                          case d_0_snd
+                          step( solve( Link( $R.1, pk(x), <P.1, nv.1, $R.1, pi>,
+                                             sign(<P.1, nv.1, $R.1, pi>, x)
+                                       ) ▶₀ #vr.10 ) )
+                            case Challenge_PVR
+                            by step( contradiction /* impossible chain */ )
+                          next
+                            case Onboard_PVR
+                            by step( contradiction /* impossible chain */ )
+                          qed
+                        next
+                          case d_1_2_verifyProof_prove
+                          by step( contradiction /* impossible chain */ )
+                        qed
+                      qed
+                    next
+                      case d_0_snd
+                      step( solve( (#vr.11, 0) ~~> (#vk.3, 0) ) )
+                        case d_0_verify
+                        by step( contradiction /* impossible chain */ )
+                      qed
+                    qed
+                  next
+                    case Setup_CRS
+                    by step( contradiction /* impossible chain */ )
+                  next
+                    case Setup_Registrar
+                    by step( contradiction /* impossible chain */ )
+                  next
+                    case Setup_Set
+                    by step( contradiction /* impossible chain */ )
+                  qed
+                next
+                  case pub
+                  step( solve( !KU( prove(~crs, <acc(~s), ~nv, $R>, tok(~s, ~u), ~rnd)
+                               ) @ #vk.4 ) )
+                    case Registrar_RVR
+                    MIRRORED
+                  next
+                    case c_prove
+                    by step( solve( !KU( ~rnd ) @ #vk.9 ) )
+                  qed
+                qed
+              qed
+            qed
+          qed
+        qed
+      next
+        case d_0_snd
+        step( solve( (#vr.1, 0) ~~> (#i, 1) ) )
+          case d_0_verify
+          step( solve( (#vr.2, 0) ~~> (#i, 1) ) )
+            case true
+            step( solve( Link( $R, pk(x), <P, nv, $R, pi>, sign(<P, nv, $R, pi>, x)
+                         ) ▶₀ #vr ) )
+              case Challenge_PVR
+              step( solve( !Registrar( $R, ~skR ) ▶₁ #vr ) )
+                case Setup_Registrar
+                step( solve( !KU( ~nv ) @ #vk.5 ) )
+                  case Registrar_RVR
+                  step( solve( !KU( pk(~skR) ) @ #vk.4 ) )
+                    case Setup_Registrar
+                    step( solve( !KU( $R ) @ #vk.5 ) )
+                      case coerce
+                      step( solve( !KD( $R ) ▶₀ #vk.4 ) )
+                        case Provision_Pledge
+                        by step( contradiction /* impossible chain */ )
+                      next
+                        case Registrar_RVR
+                        step( solve( (#vl.2, 0) ~~> (#vk.4, 0) ) )
+                          case d_0_fst
+                          step( solve( (#vr.13, 0) ~~> (#vk.4, 0) ) )
+                            case d_0_fst
+                            by step( contradiction /* impossible chain */ )
+                          next
+                            case d_0_snd
+                            step( solve( (#vr.14, 0) ~~> (#vk.4, 0) ) )
+                              case d_0_fst
+                              step( solve( Link( $R.1, pk(x), <P, nv.1, $R.1, pi>,
+                                                 sign(<P, nv.1, $R.1, pi>, x)
+                                           ) ▶₀ #vr.12 ) )
+                                case Challenge_PVR
+                                by step( contradiction /* impossible chain */ )
+                              next
+                                case Onboard_PVR
+                                by step( contradiction /* impossible chain */ )
+                              qed
+                            next
+                              case d_0_snd
+                              step( solve( Link( $R.1, pk(x), <P, nv.1, $R.1, pi>,
+                                                 sign(<P, nv.1, $R.1, pi>, x)
+                                           ) ▶₀ #vr.12 ) )
+                                case Challenge_PVR
+                                by step( contradiction /* impossible chain */ )
+                              next
+                                case Onboard_PVR
+                                by step( contradiction /* impossible chain */ )
+                              qed
+                            next
+                              case d_1_2_verifyProof_prove
+                              by step( contradiction /* impossible chain */ )
+                            qed
+                          qed
+                        next
+                          case d_0_snd
+                          step( solve( (#vr.13, 0) ~~> (#vk.4, 0) ) )
+                            case d_0_verify
+                            by step( contradiction /* impossible chain */ )
+                          qed
+                        qed
+                      next
+                        case Setup_CRS
+                        by step( contradiction /* impossible chain */ )
+                      next
+                        case Setup_Registrar
+                        by step( contradiction /* impossible chain */ )
+                      next
+                        case Setup_Set
+                        by step( contradiction /* impossible chain */ )
+                      qed
+                    next
+                      case pub
+                      step( solve( !KU( true ) @ #vk.5 ) )
+                        case c_true
+                        step( solve( !KU( prove(~crs, <acc(~s), ~nv, $R>, tok(~s, ~u0), ~rnd)
+                                     ) @ #vk.6 ) )
+                          case Registrar_RVR
+                          MIRRORED
+                        next
+                          case c_prove
+                          by step( solve( !KU( ~rnd ) @ #vk.11 ) )
+                        qed
+                      next
+                        case coerce
+                        step( solve( !KD( true ) ▶₀ #vk.5 ) )
+                          case Provision_Pledge
+                          by step( contradiction /* impossible chain */ )
+                        next
+                          case Registrar_RVR
+                          step( solve( (#vl.2, 0) ~~> (#vk.5, 0) ) )
+                            case d_0_fst
+                            step( solve( (#vr.13, 0) ~~> (#vk.5, 0) ) )
+                              case d_0_fst
+                              by step( contradiction /* impossible chain */ )
+                            next
+                              case d_0_snd
+                              step( solve( (#vr.14, 0) ~~> (#vk.5, 0) ) )
+                                case d_0_fst
+                                step( solve( Link( $R.1, pk(x), <P, nv.1, $R.1, pi>,
+                                                   sign(<P, nv.1, $R.1, pi>, x)
+                                             ) ▶₀ #vr.12 ) )
+                                  case Challenge_PVR
+                                  by step( contradiction /* impossible chain */ )
+                                next
+                                  case Onboard_PVR
+                                  by step( contradiction /* impossible chain */ )
+                                qed
+                              next
+                                case d_0_snd
+                                step( solve( Link( $R.1, pk(x), <P, nv.1, $R.1, pi>,
+                                                   sign(<P, nv.1, $R.1, pi>, x)
+                                             ) ▶₀ #vr.12 ) )
+                                  case Challenge_PVR
+                                  by step( contradiction /* impossible chain */ )
+                                next
+                                  case Onboard_PVR
+                                  by step( contradiction /* impossible chain */ )
+                                qed
+                              next
+                                case d_1_2_verifyProof_prove
+                                by step( contradiction /* impossible chain */ )
+                              qed
+                            qed
+                          next
+                            case d_0_snd
+                            step( solve( (#vr.13, 0) ~~> (#vk.5, 0) ) )
+                              case d_0_verify
+                              by step( contradiction /* impossible chain */ )
+                            qed
+                          qed
+                        next
+                          case Setup_CRS
+                          by step( contradiction /* impossible chain */ )
+                        next
+                          case Setup_Registrar
+                          by step( contradiction /* impossible chain */ )
+                        next
+                          case Setup_Set
+                          by step( contradiction /* impossible chain */ )
+                        qed
+                      qed
+                    qed
+                  next
+                    case c_pk
+                    by step( solve( !KU( ~skR ) @ #vk.7 ) )
+                  qed
+                qed
+              qed
+            next
+              case Onboard_PVR
+              step( solve( !Registrar( $R, ~skR ) ▶₁ #vr ) )
+                case Setup_Registrar
+                step( solve( !KU( ~nv ) @ #vk.5 ) )
+                  case Registrar_RVR
+                  step( solve( !KU( pk(~skR) ) @ #vk.4 ) )
+                    case Setup_Registrar
+                    step( solve( !KU( $R ) @ #vk.5 ) )
+                      case coerce
+                      step( solve( !KD( $R ) ▶₀ #vk.4 ) )
+                        case Provision_Pledge
+                        by step( contradiction /* impossible chain */ )
+                      next
+                        case Registrar_RVR
+                        step( solve( (#vl.2, 0) ~~> (#vk.4, 0) ) )
+                          case d_0_fst
+                          step( solve( (#vr.12, 0) ~~> (#vk.4, 0) ) )
+                            case d_0_fst
+                            by step( contradiction /* impossible chain */ )
+                          next
+                            case d_0_snd
+                            step( solve( (#vr.13, 0) ~~> (#vk.4, 0) ) )
+                              case d_0_fst
+                              step( solve( Link( $R.1, pk(x), <P.1, nv.1, $R.1, pi>,
+                                                 sign(<P.1, nv.1, $R.1, pi>, x)
+                                           ) ▶₀ #vr.11 ) )
+                                case Challenge_PVR
+                                by step( contradiction /* impossible chain */ )
+                              next
+                                case Onboard_PVR
+                                by step( contradiction /* impossible chain */ )
+                              qed
+                            next
+                              case d_0_snd
+                              step( solve( Link( $R.1, pk(x), <P.1, nv.1, $R.1, pi>,
+                                                 sign(<P.1, nv.1, $R.1, pi>, x)
+                                           ) ▶₀ #vr.11 ) )
+                                case Challenge_PVR
+                                by step( contradiction /* impossible chain */ )
+                              next
+                                case Onboard_PVR
+                                by step( contradiction /* impossible chain */ )
+                              qed
+                            next
+                              case d_1_2_verifyProof_prove
+                              by step( contradiction /* impossible chain */ )
+                            qed
+                          qed
+                        next
+                          case d_0_snd
+                          step( solve( (#vr.12, 0) ~~> (#vk.4, 0) ) )
+                            case d_0_verify
+                            by step( contradiction /* impossible chain */ )
+                          qed
+                        qed
+                      next
+                        case Setup_CRS
+                        by step( contradiction /* impossible chain */ )
+                      next
+                        case Setup_Registrar
+                        by step( contradiction /* impossible chain */ )
+                      next
+                        case Setup_Set
+                        by step( contradiction /* impossible chain */ )
+                      qed
+                    next
+                      case pub
+                      step( solve( !KU( true ) @ #vk.5 ) )
+                        case c_true
+                        step( solve( !KU( prove(~crs, <acc(~s), ~nv, $R>, tok(~s, ~u), ~rnd)
+                                     ) @ #vk.6 ) )
+                          case Registrar_RVR
+                          MIRRORED
+                        next
+                          case c_prove
+                          by step( solve( !KU( ~rnd ) @ #vk.11 ) )
+                        qed
+                      next
+                        case coerce
+                        step( solve( !KD( true ) ▶₀ #vk.5 ) )
+                          case Provision_Pledge
+                          by step( contradiction /* impossible chain */ )
+                        next
+                          case Registrar_RVR
+                          step( solve( (#vl.2, 0) ~~> (#vk.5, 0) ) )
+                            case d_0_fst
+                            step( solve( (#vr.12, 0) ~~> (#vk.5, 0) ) )
+                              case d_0_fst
+                              by step( contradiction /* impossible chain */ )
+                            next
+                              case d_0_snd
+                              step( solve( (#vr.13, 0) ~~> (#vk.5, 0) ) )
+                                case d_0_fst
+                                step( solve( Link( $R.1, pk(x), <P.1, nv.1, $R.1, pi>,
+                                                   sign(<P.1, nv.1, $R.1, pi>, x)
+                                             ) ▶₀ #vr.11 ) )
+                                  case Challenge_PVR
+                                  by step( contradiction /* impossible chain */ )
+                                next
+                                  case Onboard_PVR
+                                  by step( contradiction /* impossible chain */ )
+                                qed
+                              next
+                                case d_0_snd
+                                step( solve( Link( $R.1, pk(x), <P.1, nv.1, $R.1, pi>,
+                                                   sign(<P.1, nv.1, $R.1, pi>, x)
+                                             ) ▶₀ #vr.11 ) )
+                                  case Challenge_PVR
+                                  by step( contradiction /* impossible chain */ )
+                                next
+                                  case Onboard_PVR
+                                  by step( contradiction /* impossible chain */ )
+                                qed
+                              next
+                                case d_1_2_verifyProof_prove
+                                by step( contradiction /* impossible chain */ )
+                              qed
+                            qed
+                          next
+                            case d_0_snd
+                            step( solve( (#vr.12, 0) ~~> (#vk.5, 0) ) )
+                              case d_0_verify
+                              by step( contradiction /* impossible chain */ )
+                            qed
+                          qed
+                        next
+                          case Setup_CRS
+                          by step( contradiction /* impossible chain */ )
+                        next
+                          case Setup_Registrar
+                          by step( contradiction /* impossible chain */ )
+                        next
+                          case Setup_Set
+                          by step( contradiction /* impossible chain */ )
+                        qed
+                      qed
+                    qed
+                  next
+                    case c_pk
+                    by step( solve( !KU( ~skR ) @ #vk.7 ) )
+                  qed
+                qed
+              qed
+            qed
+          qed
+        next
+          case sign
+          step( solve( Link( $R, pk(x), <P, nv, $R, pi>, sign(<P, nv, $R, pi>, x)
+                       ) ▶₀ #vr ) )
+            case Challenge_PVR
+            step( solve( !Registrar( $R, ~skR ) ▶₁ #vr ) )
+              case Setup_Registrar
+              step( solve( !KU( sign(<$R, ~nv, 
+                                      prove(~crs, <acc(~s), ~nv, $R>, tok(~s, ~u0), ~rnd)>,
+                                     ~skR)
+                           ) @ #vk ) )
+                case Registrar_RVR
+                MIRRORED
+              next
+                case c_sign
+                by step( solve( !KU( ~skR ) @ #vk.3 ) )
+              qed
+            qed
+          next
+            case Onboard_PVR
+            step( solve( !Registrar( $R, ~skR ) ▶₁ #vr ) )
+              case Setup_Registrar
+              step( solve( !KU( sign(<$R, ~nv, 
+                                      prove(~crs, <acc(~s), ~nv, $R>, tok(~s, ~u), ~rnd)>,
+                                     ~skR)
+                           ) @ #vk ) )
+                case Registrar_RVR
+                MIRRORED
+              next
+                case c_sign
+                by step( solve( !KU( ~skR ) @ #vk.3 ) )
+              qed
+            qed
+          qed
+        qed
+      next
+        case pair
+        step( solve( Link( $R, pk(x), <P, nv, $R, pi>, sign(<P, nv, $R, pi>, x)
+                     ) ▶₀ #vr ) )
+          case Challenge_PVR
+          step( solve( !Registrar( $R, ~skR ) ▶₁ #vr ) )
+            case Setup_Registrar
+            step( solve( !KU( ~nv ) @ #vk.4 ) )
+              case Registrar_RVR
+              step( solve( !KU( sign(<$R, ~nv, 
+                                      prove(~crs, <acc(~s), ~nv, $R>, tok(~s, ~u0), ~rnd)>,
+                                     ~skR)
+                           ) @ #vk.6 ) )
+                case Registrar_RVR
+                step( solve( !KU( $R ) @ #vk.5 ) )
+                  case coerce
+                  step( solve( !KD( $R ) ▶₀ #vk.5 ) )
+                    case Provision_Pledge
+                    by step( contradiction /* impossible chain */ )
+                  next
+                    case Registrar_RVR
+                    step( solve( (#vl.1, 0) ~~> (#vk.5, 0) ) )
+                      case d_0_fst
+                      step( solve( (#vr.12, 0) ~~> (#vk.5, 0) ) )
+                        case d_0_fst
+                        by step( contradiction /* impossible chain */ )
+                      next
+                        case d_0_snd
+                        step( solve( (#vr.13, 0) ~~> (#vk.5, 0) ) )
+                          case d_0_fst
+                          step( solve( Link( $R.1, pk(x), <P, nv.1, $R.1, pi>,
+                                             sign(<P, nv.1, $R.1, pi>, x)
+                                       ) ▶₀ #vr.11 ) )
+                            case Challenge_PVR
+                            by step( contradiction /* impossible chain */ )
+                          next
+                            case Onboard_PVR
+                            by step( contradiction /* impossible chain */ )
+                          qed
+                        next
+                          case d_0_snd
+                          step( solve( Link( $R.1, pk(x), <P, nv.1, $R.1, pi>,
+                                             sign(<P, nv.1, $R.1, pi>, x)
+                                       ) ▶₀ #vr.11 ) )
+                            case Challenge_PVR
+                            by step( contradiction /* impossible chain */ )
+                          next
+                            case Onboard_PVR
+                            by step( contradiction /* impossible chain */ )
+                          qed
+                        next
+                          case d_1_2_verifyProof_prove
+                          by step( contradiction /* impossible chain */ )
+                        qed
+                      qed
+                    next
+                      case d_0_snd
+                      step( solve( (#vr.12, 0) ~~> (#vk.5, 0) ) )
+                        case d_0_verify
+                        by step( contradiction /* impossible chain */ )
+                      qed
+                    qed
+                  next
+                    case Setup_CRS
+                    by step( contradiction /* impossible chain */ )
+                  next
+                    case Setup_Registrar
+                    by step( contradiction /* impossible chain */ )
+                  next
+                    case Setup_Set
+                    by step( contradiction /* impossible chain */ )
+                  qed
+                next
+                  case pub
+                  step( solve( !KU( prove(~crs, <acc(~s), ~nv, $R>, tok(~s, ~u0), ~rnd)
+                               ) @ #vk.6 ) )
+                    case Registrar_RVR
+                    MIRRORED
+                  next
+                    case c_prove
+                    by step( solve( !KU( ~rnd ) @ #vk.11 ) )
+                  qed
+                qed
+              next
+                case c_sign
+                by step( solve( !KU( ~skR ) @ #vk.7 ) )
+              qed
+            qed
+          qed
+        next
+          case Onboard_PVR
+          step( solve( !Registrar( $R, ~skR ) ▶₁ #vr ) )
+            case Setup_Registrar
+            step( solve( !KU( ~nv ) @ #vk.4 ) )
+              case Registrar_RVR
+              step( solve( !KU( sign(<$R, ~nv, 
+                                      prove(~crs, <acc(~s), ~nv, $R>, tok(~s, ~u), ~rnd)>,
+                                     ~skR)
+                           ) @ #vk.6 ) )
+                case Registrar_RVR
+                step( solve( !KU( $R ) @ #vk.5 ) )
+                  case coerce
+                  step( solve( !KD( $R ) ▶₀ #vk.5 ) )
+                    case Provision_Pledge
+                    by step( contradiction /* impossible chain */ )
+                  next
+                    case Registrar_RVR
+                    step( solve( (#vl.1, 0) ~~> (#vk.5, 0) ) )
+                      case d_0_fst
+                      step( solve( (#vr.11, 0) ~~> (#vk.5, 0) ) )
+                        case d_0_fst
+                        by step( contradiction /* impossible chain */ )
+                      next
+                        case d_0_snd
+                        step( solve( (#vr.12, 0) ~~> (#vk.5, 0) ) )
+                          case d_0_fst
+                          step( solve( Link( $R.1, pk(x), <P.1, nv.1, $R.1, pi>,
+                                             sign(<P.1, nv.1, $R.1, pi>, x)
+                                       ) ▶₀ #vr.10 ) )
+                            case Challenge_PVR
+                            by step( contradiction /* impossible chain */ )
+                          next
+                            case Onboard_PVR
+                            by step( contradiction /* impossible chain */ )
+                          qed
+                        next
+                          case d_0_snd
+                          step( solve( Link( $R.1, pk(x), <P.1, nv.1, $R.1, pi>,
+                                             sign(<P.1, nv.1, $R.1, pi>, x)
+                                       ) ▶₀ #vr.10 ) )
+                            case Challenge_PVR
+                            by step( contradiction /* impossible chain */ )
+                          next
+                            case Onboard_PVR
+                            by step( contradiction /* impossible chain */ )
+                          qed
+                        next
+                          case d_1_2_verifyProof_prove
+                          by step( contradiction /* impossible chain */ )
+                        qed
+                      qed
+                    next
+                      case d_0_snd
+                      step( solve( (#vr.11, 0) ~~> (#vk.5, 0) ) )
+                        case d_0_verify
+                        by step( contradiction /* impossible chain */ )
+                      qed
+                    qed
+                  next
+                    case Setup_CRS
+                    by step( contradiction /* impossible chain */ )
+                  next
+                    case Setup_Registrar
+                    by step( contradiction /* impossible chain */ )
+                  next
+                    case Setup_Set
+                    by step( contradiction /* impossible chain */ )
+                  qed
+                next
+                  case pub
+                  step( solve( !KU( prove(~crs, <acc(~s), ~nv, $R>, tok(~s, ~u), ~rnd)
+                               ) @ #vk.6 ) )
+                    case Registrar_RVR
+                    MIRRORED
+                  next
+                    case c_prove
+                    by step( solve( !KU( ~rnd ) @ #vk.11 ) )
+                  qed
+                qed
+              next
+                case c_sign
+                by step( solve( !KU( ~skR ) @ #vk.7 ) )
+              qed
+            qed
+          qed
+        qed
+      qed
+    next
+      case Setup_CRS
+      step( solve( (#vl, 0) ~~> (#i, 1) ) )
+        case Var_fresh_crs
+        step( solve( !KU( ~crs ) @ #vk ) )
+          case Setup_CRS
+          MIRRORED
+        qed
+      qed
+    next
+      case Setup_Registrar
+      step( solve( (#vl, 0) ~~> (#i, 1) ) )
+        case pk
+        step( solve( !KU( pk(~skR) ) @ #vk ) )
+          case Setup_Registrar
+          MIRRORED
+        next
+          case c_pk
+          by step( solve( !KU( ~skR ) @ #vk.1 ) )
+        qed
+      qed
+    next
+      case Setup_Set
+      step( solve( (#vl, 0) ~~> (#i, 1) ) )
+        case Var_fresh_s
+        step( solve( !KU( ~s ) @ #vk ) )
+          case Setup_Set
+          MIRRORED
+        qed
+      qed
+    qed
+  next
+    case RHS
+    step( simplify )
+    step( solve( !KD( x ) ▶₁ #i ) )
+      case Provision_Pledge
+      step( solve( (#vl, 0) ~~> (#i, 1) ) )
+        case d_0_fst
+        step( solve( (#vr.1, 0) ~~> (#i, 1) ) )
+          case Var_fresh_u
+          step( solve( !Set( ~s ) ▶₂ #vr ) )
+            case Setup_Set
+            step( solve( !KU( ~u ) @ #vk ) )
+              case Provision_Pledge
+              MIRRORED
+            qed
+          qed
+        qed
+      next
+        case d_0_snd
+        step( solve( (#vr.1, 0) ~~> (#i, 1) ) )
+          case Var_fresh_skP
+          step( solve( !Set( ~s ) ▶₂ #vr ) )
+            case Setup_Set
+            step( solve( !KU( ~skP ) @ #vk ) )
+              case Provision_Pledge
+              MIRRORED
+            qed
+          qed
+        qed
+      next
+        case pair
+        step( solve( !Set( ~s ) ▶₂ #vr ) )
+          case Setup_Set
+          step( solve( !KU( ~u ) @ #vk.1 ) )
+            case Provision_Pledge
+            step( solve( !KU( ~skP ) @ #vk.2 ) )
+              case Provision_Pledge
+              MIRRORED
+            qed
+          qed
+        qed
+      qed
+    next
+      case Registrar_RVR
+      step( solve( (#vl, 0) ~~> (#i, 1) ) )
+        case d_0_fst
+        step( solve( (#vr.1, 0) ~~> (#i, 1) ) )
+          case d_0_fst
+          step( solve( (#vr.2, 0) ~~> (#i, 1) ) )
+            case Var_pub_R
+            step( solve( Link( $R, pk(x), <P, nv, $R, pi>, sign(<P, nv, $R, pi>, x)
+                         ) ▶₀ #vr ) )
+              case Challenge_PVR
+              step( solve( !Registrar( $R, ~skR ) ▶₁ #vr ) )
+                case Setup_Registrar
+                step( solve( !KU( $R ) @ #vk ) )
+                  case coerce
+                  step( solve( !KD( $R ) ▶₀ #vk ) )
+                    case Provision_Pledge
+                    by step( contradiction /* impossible chain */ )
+                  next
+                    case Registrar_RVR
+                    step( solve( (#vl.1, 0) ~~> (#vk, 0) ) )
+                      case d_0_fst
+                      step( solve( (#vr.10, 0) ~~> (#vk, 0) ) )
+                        case d_0_fst
+                        by step( contradiction /* impossible chain */ )
+                      next
+                        case d_0_snd
+                        step( solve( (#vr.11, 0) ~~> (#vk, 0) ) )
+                          case d_0_fst
+                          step( solve( Link( $R.1, pk(x), <P, nv.1, $R.1, pi>,
+                                             sign(<P, nv.1, $R.1, pi>, x)
+                                       ) ▶₀ #vr.9 ) )
+                            case Challenge_PVR
+                            by step( contradiction /* impossible chain */ )
+                          next
+                            case Onboard_PVR
+                            by step( contradiction /* impossible chain */ )
+                          qed
+                        next
+                          case d_0_snd
+                          step( solve( Link( $R.1, pk(x), <P, nv.1, $R.1, pi>,
+                                             sign(<P, nv.1, $R.1, pi>, x)
+                                       ) ▶₀ #vr.9 ) )
+                            case Challenge_PVR
+                            by step( contradiction /* impossible chain */ )
+                          next
+                            case Onboard_PVR
+                            by step( contradiction /* impossible chain */ )
+                          qed
+                        next
+                          case d_1_2_verifyProof_prove
+                          by step( contradiction /* impossible chain */ )
+                        qed
+                      qed
+                    next
+                      case d_0_snd
+                      step( solve( (#vr.10, 0) ~~> (#vk, 0) ) )
+                        case d_0_verify
+                        by step( contradiction /* impossible chain */ )
+                      qed
+                    qed
+                  next
+                    case Setup_CRS
+                    by step( contradiction /* impossible chain */ )
+                  next
+                    case Setup_Registrar
+                    by step( contradiction /* impossible chain */ )
+                  next
+                    case Setup_Set
+                    by step( contradiction /* impossible chain */ )
+                  qed
+                next
+                  case pub
+                  MIRRORED
+                qed
+              qed
+            next
+              case Onboard_PVR
+              step( solve( !Registrar( $R, ~skR ) ▶₁ #vr ) )
+                case Setup_Registrar
+                step( solve( !KU( $R ) @ #vk ) )
+                  case coerce
+                  step( solve( !KD( $R ) ▶₀ #vk ) )
+                    case Provision_Pledge
+                    by step( contradiction /* impossible chain */ )
+                  next
+                    case Registrar_RVR
+                    step( solve( (#vl.1, 0) ~~> (#vk, 0) ) )
+                      case d_0_fst
+                      step( solve( (#vr.9, 0) ~~> (#vk, 0) ) )
+                        case d_0_fst
+                        by step( contradiction /* impossible chain */ )
+                      next
+                        case d_0_snd
+                        step( solve( (#vr.10, 0) ~~> (#vk, 0) ) )
+                          case d_0_fst
+                          step( solve( Link( $R.1, pk(x), <P.1, nv.1, $R.1, pi>,
+                                             sign(<P.1, nv.1, $R.1, pi>, x)
+                                       ) ▶₀ #vr.8 ) )
+                            case Challenge_PVR
+                            by step( contradiction /* impossible chain */ )
+                          next
+                            case Onboard_PVR
+                            by step( contradiction /* impossible chain */ )
+                          qed
+                        next
+                          case d_0_snd
+                          step( solve( Link( $R.1, pk(x), <P.1, nv.1, $R.1, pi>,
+                                             sign(<P.1, nv.1, $R.1, pi>, x)
+                                       ) ▶₀ #vr.8 ) )
+                            case Challenge_PVR
+                            by step( contradiction /* impossible chain */ )
+                          next
+                            case Onboard_PVR
+                            by step( contradiction /* impossible chain */ )
+                          qed
+                        next
+                          case d_1_2_verifyProof_prove
+                          by step( contradiction /* impossible chain */ )
+                        qed
+                      qed
+                    next
+                      case d_0_snd
+                      step( solve( (#vr.9, 0) ~~> (#vk, 0) ) )
+                        case d_0_verify
+                        by step( contradiction /* impossible chain */ )
+                      qed
+                    qed
+                  next
+                    case Setup_CRS
+                    by step( contradiction /* impossible chain */ )
+                  next
+                    case Setup_Registrar
+                    by step( contradiction /* impossible chain */ )
+                  next
+                    case Setup_Set
+                    by step( contradiction /* impossible chain */ )
+                  qed
+                next
+                  case pub
+                  MIRRORED
+                qed
+              qed
+            qed
+          qed
+        next
+          case d_0_snd
+          step( solve( (#vr.2, 0) ~~> (#i, 1) ) )
+            case d_0_fst
+            step( solve( Link( $R, pk(x.1), <P, nv, $R, pi>,
+                               sign(<P, nv, $R, pi>, x.1)
+                         ) ▶₀ #vr ) )
+              case Challenge_PVR
+              step( solve( (#vr.3, 0) ~~> (#i, 1) ) )
+                case Var_fresh_nv
+                step( solve( !Registrar( $R, ~skR ) ▶₁ #vr ) )
+                  case Setup_Registrar
+                  step( solve( !KU( ~nv ) @ #vk ) )
+                    case Registrar_RVR
+                    MIRRORED
+                  qed
+                qed
+              qed
+            next
+              case Onboard_PVR
+              step( solve( (#vr.3, 0) ~~> (#i, 1) ) )
+                case Var_fresh_nv
+                step( solve( !Registrar( $R, ~skR ) ▶₁ #vr ) )
+                  case Setup_Registrar
+                  step( solve( !KU( ~nv ) @ #vk ) )
+                    case Registrar_RVR
+                    MIRRORED
+                  qed
+                qed
+              qed
+            qed
+          next
+            case d_0_snd
+            step( solve( Link( $R, pk(x.1), <P, nv, $R, pi>,
+                               sign(<P, nv, $R, pi>, x.1)
+                         ) ▶₀ #vr ) )
+              case Challenge_PVR
+              step( solve( (#vr.3, 0) ~~> (#i, 1) ) )
+                case d_2_verifyProof
+                step( solve( (#vr.9, 0) ~~> (#i, 1) ) )
+                  case correctProof
+                  step( solve( !Registrar( $R, ~skR ) ▶₁ #vr ) )
+                    case Setup_Registrar
+                    step( solve( !KU( acc(~s) ) @ #vk.4 ) )
+                      case c_acc
+                      step( solve( !KU( ~crs ) @ #vk.4 ) )
+                        case Setup_CRS
+                        step( solve( !KU( ~nv ) @ #vk.5 ) )
+                          case Registrar_RVR
+                          step( solve( !KU( ~s ) @ #vk.7 ) )
+                            case Setup_Set
+                            step( solve( !KU( $R ) @ #vk.7 ) )
+                              case coerce
+                              step( solve( !KD( $R ) ▶₀ #vk.6 ) )
+                                case Provision_Pledge
+                                by step( contradiction /* impossible chain */ )
+                              next
+                                case Registrar_RVR
+                                step( solve( (#vl.3, 0) ~~> (#vk.6, 0) ) )
+                                  case d_0_fst
+                                  step( solve( (#vr.15, 0) ~~> (#vk.6, 0) ) )
+                                    case d_0_fst
+                                    by step( contradiction /* impossible chain */ )
+                                  next
+                                    case d_0_snd
+                                    step( solve( (#vr.16, 0) ~~> (#vk.6, 0) ) )
+                                      case d_0_fst
+                                      step( solve( Link( $R.1, pk(x), <P, nv.1, $R.1, pi>,
+                                                         sign(<P, nv.1, $R.1, pi>, x)
+                                                   ) ▶₀ #vr.14 ) )
+                                        case Challenge_PVR
+                                        by step( contradiction /* impossible chain */ )
+                                      next
+                                        case Onboard_PVR
+                                        by step( contradiction /* impossible chain */ )
+                                      qed
+                                    next
+                                      case d_0_snd
+                                      step( solve( Link( $R.1, pk(x), <P, nv.1, $R.1, pi>,
+                                                         sign(<P, nv.1, $R.1, pi>, x)
+                                                   ) ▶₀ #vr.14 ) )
+                                        case Challenge_PVR
+                                        by step( contradiction /* impossible chain */ )
+                                      next
+                                        case Onboard_PVR
+                                        by step( contradiction /* impossible chain */ )
+                                      qed
+                                    next
+                                      case d_1_2_verifyProof_prove
+                                      by step( contradiction /* impossible chain */ )
+                                    qed
+                                  qed
+                                next
+                                  case d_0_snd
+                                  step( solve( (#vr.15, 0) ~~> (#vk.6, 0) ) )
+                                    case d_0_verify
+                                    by step( contradiction /* impossible chain */ )
+                                  qed
+                                qed
+                              next
+                                case Setup_CRS
+                                by step( contradiction /* impossible chain */ )
+                              next
+                                case Setup_Registrar
+                                by step( contradiction /* impossible chain */ )
+                              next
+                                case Setup_Set
+                                by step( contradiction /* impossible chain */ )
+                              qed
+                            next
+                              case pub
+                              step( solve( !KU( correctProof ) @ #vk.7 ) )
+                                case c_correctProof
+                                MIRRORED
+                              next
+                                case coerce
+                                step( solve( !KD( correctProof ) ▶₀ #vk.7 ) )
+                                  case Provision_Pledge
+                                  by step( contradiction /* impossible chain */ )
+                                next
+                                  case Registrar_RVR
+                                  step( solve( (#vl.3, 0) ~~> (#vk.7, 0) ) )
+                                    case d_0_fst
+                                    step( solve( (#vr.15, 0) ~~> (#vk.7, 0) ) )
+                                      case d_0_fst
+                                      by step( contradiction /* impossible chain */ )
+                                    next
+                                      case d_0_snd
+                                      step( solve( (#vr.16, 0) ~~> (#vk.7, 0) ) )
+                                        case d_0_fst
+                                        step( solve( Link( $R.1, pk(x), <P, nv.1, $R.1, pi>,
+                                                           sign(<P, nv.1, $R.1, pi>, x)
+                                                     ) ▶₀ #vr.14 ) )
+                                          case Challenge_PVR
+                                          by step( contradiction /* impossible chain */ )
+                                        next
+                                          case Onboard_PVR
+                                          by step( contradiction /* impossible chain */ )
+                                        qed
+                                      next
+                                        case d_0_snd
+                                        step( solve( Link( $R.1, pk(x), <P, nv.1, $R.1, pi>,
+                                                           sign(<P, nv.1, $R.1, pi>, x)
+                                                     ) ▶₀ #vr.14 ) )
+                                          case Challenge_PVR
+                                          by step( contradiction /* impossible chain */ )
+                                        next
+                                          case Onboard_PVR
+                                          by step( contradiction /* impossible chain */ )
+                                        qed
+                                      next
+                                        case d_1_2_verifyProof_prove
+                                        by step( contradiction /* impossible chain */ )
+                                      qed
+                                    qed
+                                  next
+                                    case d_0_snd
+                                    step( solve( (#vr.15, 0) ~~> (#vk.7, 0) ) )
+                                      case d_0_verify
+                                      by step( contradiction /* impossible chain */ )
+                                    qed
+                                  qed
+                                next
+                                  case Setup_CRS
+                                  by step( contradiction /* impossible chain */ )
+                                next
+                                  case Setup_Registrar
+                                  by step( contradiction /* impossible chain */ )
+                                next
+                                  case Setup_Set
+                                  by step( contradiction /* impossible chain */ )
+                                qed
+                              qed
+                            qed
+                          qed
+                        qed
+                      qed
+                    qed
+                  qed
+                qed
+              next
+                case prove
+                step( solve( !Registrar( $R, ~skR ) ▶₁ #vr ) )
+                  case Setup_Registrar
+                  step( solve( !KU( prove(~crs, <acc(~s), ~nv, $R>, tok(~s, ~u1), ~rnd)
+                               ) @ #vk ) )
+                    case Registrar_RVR
+                    MIRRORED
+                  next
+                    case c_prove
+                    by step( solve( !KU( ~rnd ) @ #vk.5 ) )
+                  qed
+                qed
+              qed
+            next
+              case Onboard_PVR
+              step( solve( (#vr.3, 0) ~~> (#i, 1) ) )
+                case d_2_verifyProof
+                step( solve( (#vr.8, 0) ~~> (#i, 1) ) )
+                  case correctProof
+                  step( solve( !Registrar( $R, ~skR ) ▶₁ #vr ) )
+                    case Setup_Registrar
+                    step( solve( !KU( acc(~s) ) @ #vk.4 ) )
+                      case c_acc
+                      step( solve( !KU( ~crs ) @ #vk.4 ) )
+                        case Setup_CRS
+                        step( solve( !KU( ~nv ) @ #vk.5 ) )
+                          case Registrar_RVR
+                          step( solve( !KU( ~s ) @ #vk.7 ) )
+                            case Setup_Set
+                            step( solve( !KU( $R ) @ #vk.7 ) )
+                              case coerce
+                              step( solve( !KD( $R ) ▶₀ #vk.6 ) )
+                                case Provision_Pledge
+                                by step( contradiction /* impossible chain */ )
+                              next
+                                case Registrar_RVR
+                                step( solve( (#vl.3, 0) ~~> (#vk.6, 0) ) )
+                                  case d_0_fst
+                                  step( solve( (#vr.14, 0) ~~> (#vk.6, 0) ) )
+                                    case d_0_fst
+                                    by step( contradiction /* impossible chain */ )
+                                  next
+                                    case d_0_snd
+                                    step( solve( (#vr.15, 0) ~~> (#vk.6, 0) ) )
+                                      case d_0_fst
+                                      step( solve( Link( $R.1, pk(x), <P.1, nv.1, $R.1, pi>,
+                                                         sign(<P.1, nv.1, $R.1, pi>, x)
+                                                   ) ▶₀ #vr.13 ) )
+                                        case Challenge_PVR
+                                        by step( contradiction /* impossible chain */ )
+                                      next
+                                        case Onboard_PVR
+                                        by step( contradiction /* impossible chain */ )
+                                      qed
+                                    next
+                                      case d_0_snd
+                                      step( solve( Link( $R.1, pk(x), <P.1, nv.1, $R.1, pi>,
+                                                         sign(<P.1, nv.1, $R.1, pi>, x)
+                                                   ) ▶₀ #vr.13 ) )
+                                        case Challenge_PVR
+                                        by step( contradiction /* impossible chain */ )
+                                      next
+                                        case Onboard_PVR
+                                        by step( contradiction /* impossible chain */ )
+                                      qed
+                                    next
+                                      case d_1_2_verifyProof_prove
+                                      by step( contradiction /* impossible chain */ )
+                                    qed
+                                  qed
+                                next
+                                  case d_0_snd
+                                  step( solve( (#vr.14, 0) ~~> (#vk.6, 0) ) )
+                                    case d_0_verify
+                                    by step( contradiction /* impossible chain */ )
+                                  qed
+                                qed
+                              next
+                                case Setup_CRS
+                                by step( contradiction /* impossible chain */ )
+                              next
+                                case Setup_Registrar
+                                by step( contradiction /* impossible chain */ )
+                              next
+                                case Setup_Set
+                                by step( contradiction /* impossible chain */ )
+                              qed
+                            next
+                              case pub
+                              step( solve( !KU( correctProof ) @ #vk.7 ) )
+                                case c_correctProof
+                                MIRRORED
+                              next
+                                case coerce
+                                step( solve( !KD( correctProof ) ▶₀ #vk.7 ) )
+                                  case Provision_Pledge
+                                  by step( contradiction /* impossible chain */ )
+                                next
+                                  case Registrar_RVR
+                                  step( solve( (#vl.3, 0) ~~> (#vk.7, 0) ) )
+                                    case d_0_fst
+                                    step( solve( (#vr.14, 0) ~~> (#vk.7, 0) ) )
+                                      case d_0_fst
+                                      by step( contradiction /* impossible chain */ )
+                                    next
+                                      case d_0_snd
+                                      step( solve( (#vr.15, 0) ~~> (#vk.7, 0) ) )
+                                        case d_0_fst
+                                        step( solve( Link( $R.1, pk(x), <P.1, nv.1, $R.1, pi>,
+                                                           sign(<P.1, nv.1, $R.1, pi>, x)
+                                                     ) ▶₀ #vr.13 ) )
+                                          case Challenge_PVR
+                                          by step( contradiction /* impossible chain */ )
+                                        next
+                                          case Onboard_PVR
+                                          by step( contradiction /* impossible chain */ )
+                                        qed
+                                      next
+                                        case d_0_snd
+                                        step( solve( Link( $R.1, pk(x), <P.1, nv.1, $R.1, pi>,
+                                                           sign(<P.1, nv.1, $R.1, pi>, x)
+                                                     ) ▶₀ #vr.13 ) )
+                                          case Challenge_PVR
+                                          by step( contradiction /* impossible chain */ )
+                                        next
+                                          case Onboard_PVR
+                                          by step( contradiction /* impossible chain */ )
+                                        qed
+                                      next
+                                        case d_1_2_verifyProof_prove
+                                        by step( contradiction /* impossible chain */ )
+                                      qed
+                                    qed
+                                  next
+                                    case d_0_snd
+                                    step( solve( (#vr.14, 0) ~~> (#vk.7, 0) ) )
+                                      case d_0_verify
+                                      by step( contradiction /* impossible chain */ )
+                                    qed
+                                  qed
+                                next
+                                  case Setup_CRS
+                                  by step( contradiction /* impossible chain */ )
+                                next
+                                  case Setup_Registrar
+                                  by step( contradiction /* impossible chain */ )
+                                next
+                                  case Setup_Set
+                                  by step( contradiction /* impossible chain */ )
+                                qed
+                              qed
+                            qed
+                          qed
+                        qed
+                      qed
+                    qed
+                  qed
+                qed
+              next
+                case prove
+                step( solve( !Registrar( $R, ~skR ) ▶₁ #vr ) )
+                  case Setup_Registrar
+                  step( solve( !KU( prove(~crs, <acc(~s), ~nv, $R>, tok(~s, ~u), ~rnd)
+                               ) @ #vk ) )
+                    case Registrar_RVR
+                    MIRRORED
+                  next
+                    case c_prove
+                    by step( solve( !KU( ~rnd ) @ #vk.5 ) )
+                  qed
+                qed
+              qed
+            qed
+          next
+            case d_1_2_verifyProof_prove
+            step( solve( (#vr.3, 0) ~~> (#i, 1) ) )
+              case correctProof
+              by step( solve( Link( $R, pk(x), <P, acc(s), $R, pi>,
+                                    sign(<P, acc(s), $R, pi>, x)
+                              ) ▶₀ #vr ) )
+            qed
+          next
+            case pair
+            step( solve( Link( $R, pk(x), <P, nv, $R, pi>, sign(<P, nv, $R, pi>, x)
+                         ) ▶₀ #vr ) )
+              case Challenge_PVR
+              step( solve( !Registrar( $R, ~skR ) ▶₁ #vr ) )
+                case Setup_Registrar
+                step( solve( !KU( ~nv ) @ #vk.1 ) )
+                  case Registrar_RVR
+                  step( solve( !KU( prove(~crs, <acc(~s), ~nv, $R>, tok(~s, ~u1), ~rnd)
+                               ) @ #vk.2 ) )
+                    case Registrar_RVR
+                    MIRRORED
+                  next
+                    case c_prove
+                    by step( solve( !KU( ~rnd ) @ #vk.7 ) )
+                  qed
+                qed
+              qed
+            next
+              case Onboard_PVR
+              step( solve( !Registrar( $R, ~skR ) ▶₁ #vr ) )
+                case Setup_Registrar
+                step( solve( !KU( ~nv ) @ #vk.1 ) )
+                  case Registrar_RVR
+                  step( solve( !KU( prove(~crs, <acc(~s), ~nv, $R>, tok(~s, ~u), ~rnd)
+                               ) @ #vk.2 ) )
+                    case Registrar_RVR
+                    MIRRORED
+                  next
+                    case c_prove
+                    by step( solve( !KU( ~rnd ) @ #vk.7 ) )
+                  qed
+                qed
+              qed
+            qed
+          qed
+        next
+          case pair
+          step( solve( Link( $R, pk(x), <P, nv, $R, pi>, sign(<P, nv, $R, pi>, x)
+                       ) ▶₀ #vr ) )
+            case Challenge_PVR
+            step( solve( !Registrar( $R, ~skR ) ▶₁ #vr ) )
+              case Setup_Registrar
+              step( solve( !KU( ~nv ) @ #vk.3 ) )
+                case Registrar_RVR
+                step( solve( !KU( $R ) @ #vk.3 ) )
+                  case coerce
+                  step( solve( !KD( $R ) ▶₀ #vk.3 ) )
+                    case Provision_Pledge
+                    by step( contradiction /* impossible chain */ )
+                  next
+                    case Registrar_RVR
+                    step( solve( (#vl.1, 0) ~~> (#vk.3, 0) ) )
+                      case d_0_fst
+                      step( solve( (#vr.12, 0) ~~> (#vk.3, 0) ) )
+                        case d_0_fst
+                        by step( contradiction /* impossible chain */ )
+                      next
+                        case d_0_snd
+                        step( solve( (#vr.13, 0) ~~> (#vk.3, 0) ) )
+                          case d_0_fst
+                          step( solve( Link( $R.1, pk(x), <P, nv.1, $R.1, pi>,
+                                             sign(<P, nv.1, $R.1, pi>, x)
+                                       ) ▶₀ #vr.11 ) )
+                            case Challenge_PVR
+                            by step( contradiction /* impossible chain */ )
+                          next
+                            case Onboard_PVR
+                            by step( contradiction /* impossible chain */ )
+                          qed
+                        next
+                          case d_0_snd
+                          step( solve( Link( $R.1, pk(x), <P, nv.1, $R.1, pi>,
+                                             sign(<P, nv.1, $R.1, pi>, x)
+                                       ) ▶₀ #vr.11 ) )
+                            case Challenge_PVR
+                            by step( contradiction /* impossible chain */ )
+                          next
+                            case Onboard_PVR
+                            by step( contradiction /* impossible chain */ )
+                          qed
+                        next
+                          case d_1_2_verifyProof_prove
+                          by step( contradiction /* impossible chain */ )
+                        qed
+                      qed
+                    next
+                      case d_0_snd
+                      step( solve( (#vr.12, 0) ~~> (#vk.3, 0) ) )
+                        case d_0_verify
+                        by step( contradiction /* impossible chain */ )
+                      qed
+                    qed
+                  next
+                    case Setup_CRS
+                    by step( contradiction /* impossible chain */ )
+                  next
+                    case Setup_Registrar
+                    by step( contradiction /* impossible chain */ )
+                  next
+                    case Setup_Set
+                    by step( contradiction /* impossible chain */ )
+                  qed
+                next
+                  case pub
+                  step( solve( !KU( prove(~crs, <acc(~s), ~nv, $R>, tok(~s, ~u1), ~rnd)
+                               ) @ #vk.4 ) )
+                    case Registrar_RVR
+                    MIRRORED
+                  next
+                    case c_prove
+                    by step( solve( !KU( ~rnd ) @ #vk.9 ) )
+                  qed
+                qed
+              qed
+            qed
+          next
+            case Onboard_PVR
+            step( solve( !Registrar( $R, ~skR ) ▶₁ #vr ) )
+              case Setup_Registrar
+              step( solve( !KU( ~nv ) @ #vk.3 ) )
+                case Registrar_RVR
+                step( solve( !KU( $R ) @ #vk.3 ) )
+                  case coerce
+                  step( solve( !KD( $R ) ▶₀ #vk.3 ) )
+                    case Provision_Pledge
+                    by step( contradiction /* impossible chain */ )
+                  next
+                    case Registrar_RVR
+                    step( solve( (#vl.1, 0) ~~> (#vk.3, 0) ) )
+                      case d_0_fst
+                      step( solve( (#vr.11, 0) ~~> (#vk.3, 0) ) )
+                        case d_0_fst
+                        by step( contradiction /* impossible chain */ )
+                      next
+                        case d_0_snd
+                        step( solve( (#vr.12, 0) ~~> (#vk.3, 0) ) )
+                          case d_0_fst
+                          step( solve( Link( $R.1, pk(x), <P.1, nv.1, $R.1, pi>,
+                                             sign(<P.1, nv.1, $R.1, pi>, x)
+                                       ) ▶₀ #vr.10 ) )
+                            case Challenge_PVR
+                            by step( contradiction /* impossible chain */ )
+                          next
+                            case Onboard_PVR
+                            by step( contradiction /* impossible chain */ )
+                          qed
+                        next
+                          case d_0_snd
+                          step( solve( Link( $R.1, pk(x), <P.1, nv.1, $R.1, pi>,
+                                             sign(<P.1, nv.1, $R.1, pi>, x)
+                                       ) ▶₀ #vr.10 ) )
+                            case Challenge_PVR
+                            by step( contradiction /* impossible chain */ )
+                          next
+                            case Onboard_PVR
+                            by step( contradiction /* impossible chain */ )
+                          qed
+                        next
+                          case d_1_2_verifyProof_prove
+                          by step( contradiction /* impossible chain */ )
+                        qed
+                      qed
+                    next
+                      case d_0_snd
+                      step( solve( (#vr.11, 0) ~~> (#vk.3, 0) ) )
+                        case d_0_verify
+                        by step( contradiction /* impossible chain */ )
+                      qed
+                    qed
+                  next
+                    case Setup_CRS
+                    by step( contradiction /* impossible chain */ )
+                  next
+                    case Setup_Registrar
+                    by step( contradiction /* impossible chain */ )
+                  next
+                    case Setup_Set
+                    by step( contradiction /* impossible chain */ )
+                  qed
+                next
+                  case pub
+                  step( solve( !KU( prove(~crs, <acc(~s), ~nv, $R>, tok(~s, ~u), ~rnd)
+                               ) @ #vk.4 ) )
+                    case Registrar_RVR
+                    MIRRORED
+                  next
+                    case c_prove
+                    by step( solve( !KU( ~rnd ) @ #vk.9 ) )
+                  qed
+                qed
+              qed
+            qed
+          qed
+        qed
+      next
+        case d_0_snd
+        step( solve( (#vr.1, 0) ~~> (#i, 1) ) )
+          case d_0_verify
+          step( solve( (#vr.2, 0) ~~> (#i, 1) ) )
+            case true
+            step( solve( Link( $R, pk(x), <P, nv, $R, pi>, sign(<P, nv, $R, pi>, x)
+                         ) ▶₀ #vr ) )
+              case Challenge_PVR
+              step( solve( !Registrar( $R, ~skR ) ▶₁ #vr ) )
+                case Setup_Registrar
+                step( solve( !KU( ~nv ) @ #vk.5 ) )
+                  case Registrar_RVR
+                  step( solve( !KU( pk(~skR) ) @ #vk.4 ) )
+                    case Setup_Registrar
+                    step( solve( !KU( $R ) @ #vk.5 ) )
+                      case coerce
+                      step( solve( !KD( $R ) ▶₀ #vk.4 ) )
+                        case Provision_Pledge
+                        by step( contradiction /* impossible chain */ )
+                      next
+                        case Registrar_RVR
+                        step( solve( (#vl.2, 0) ~~> (#vk.4, 0) ) )
+                          case d_0_fst
+                          step( solve( (#vr.13, 0) ~~> (#vk.4, 0) ) )
+                            case d_0_fst
+                            by step( contradiction /* impossible chain */ )
+                          next
+                            case d_0_snd
+                            step( solve( (#vr.14, 0) ~~> (#vk.4, 0) ) )
+                              case d_0_fst
+                              step( solve( Link( $R.1, pk(x), <P, nv.1, $R.1, pi>,
+                                                 sign(<P, nv.1, $R.1, pi>, x)
+                                           ) ▶₀ #vr.12 ) )
+                                case Challenge_PVR
+                                by step( contradiction /* impossible chain */ )
+                              next
+                                case Onboard_PVR
+                                by step( contradiction /* impossible chain */ )
+                              qed
+                            next
+                              case d_0_snd
+                              step( solve( Link( $R.1, pk(x), <P, nv.1, $R.1, pi>,
+                                                 sign(<P, nv.1, $R.1, pi>, x)
+                                           ) ▶₀ #vr.12 ) )
+                                case Challenge_PVR
+                                by step( contradiction /* impossible chain */ )
+                              next
+                                case Onboard_PVR
+                                by step( contradiction /* impossible chain */ )
+                              qed
+                            next
+                              case d_1_2_verifyProof_prove
+                              by step( contradiction /* impossible chain */ )
+                            qed
+                          qed
+                        next
+                          case d_0_snd
+                          step( solve( (#vr.13, 0) ~~> (#vk.4, 0) ) )
+                            case d_0_verify
+                            by step( contradiction /* impossible chain */ )
+                          qed
+                        qed
+                      next
+                        case Setup_CRS
+                        by step( contradiction /* impossible chain */ )
+                      next
+                        case Setup_Registrar
+                        by step( contradiction /* impossible chain */ )
+                      next
+                        case Setup_Set
+                        by step( contradiction /* impossible chain */ )
+                      qed
+                    next
+                      case pub
+                      step( solve( !KU( true ) @ #vk.5 ) )
+                        case c_true
+                        step( solve( !KU( prove(~crs, <acc(~s), ~nv, $R>, tok(~s, ~u1), ~rnd)
+                                     ) @ #vk.6 ) )
+                          case Registrar_RVR
+                          MIRRORED
+                        next
+                          case c_prove
+                          by step( solve( !KU( ~rnd ) @ #vk.11 ) )
+                        qed
+                      next
+                        case coerce
+                        step( solve( !KD( true ) ▶₀ #vk.5 ) )
+                          case Provision_Pledge
+                          by step( contradiction /* impossible chain */ )
+                        next
+                          case Registrar_RVR
+                          step( solve( (#vl.2, 0) ~~> (#vk.5, 0) ) )
+                            case d_0_fst
+                            step( solve( (#vr.13, 0) ~~> (#vk.5, 0) ) )
+                              case d_0_fst
+                              by step( contradiction /* impossible chain */ )
+                            next
+                              case d_0_snd
+                              step( solve( (#vr.14, 0) ~~> (#vk.5, 0) ) )
+                                case d_0_fst
+                                step( solve( Link( $R.1, pk(x), <P, nv.1, $R.1, pi>,
+                                                   sign(<P, nv.1, $R.1, pi>, x)
+                                             ) ▶₀ #vr.12 ) )
+                                  case Challenge_PVR
+                                  by step( contradiction /* impossible chain */ )
+                                next
+                                  case Onboard_PVR
+                                  by step( contradiction /* impossible chain */ )
+                                qed
+                              next
+                                case d_0_snd
+                                step( solve( Link( $R.1, pk(x), <P, nv.1, $R.1, pi>,
+                                                   sign(<P, nv.1, $R.1, pi>, x)
+                                             ) ▶₀ #vr.12 ) )
+                                  case Challenge_PVR
+                                  by step( contradiction /* impossible chain */ )
+                                next
+                                  case Onboard_PVR
+                                  by step( contradiction /* impossible chain */ )
+                                qed
+                              next
+                                case d_1_2_verifyProof_prove
+                                by step( contradiction /* impossible chain */ )
+                              qed
+                            qed
+                          next
+                            case d_0_snd
+                            step( solve( (#vr.13, 0) ~~> (#vk.5, 0) ) )
+                              case d_0_verify
+                              by step( contradiction /* impossible chain */ )
+                            qed
+                          qed
+                        next
+                          case Setup_CRS
+                          by step( contradiction /* impossible chain */ )
+                        next
+                          case Setup_Registrar
+                          by step( contradiction /* impossible chain */ )
+                        next
+                          case Setup_Set
+                          by step( contradiction /* impossible chain */ )
+                        qed
+                      qed
+                    qed
+                  next
+                    case c_pk
+                    by step( solve( !KU( ~skR ) @ #vk.7 ) )
+                  qed
+                qed
+              qed
+            next
+              case Onboard_PVR
+              step( solve( !Registrar( $R, ~skR ) ▶₁ #vr ) )
+                case Setup_Registrar
+                step( solve( !KU( ~nv ) @ #vk.5 ) )
+                  case Registrar_RVR
+                  step( solve( !KU( pk(~skR) ) @ #vk.4 ) )
+                    case Setup_Registrar
+                    step( solve( !KU( $R ) @ #vk.5 ) )
+                      case coerce
+                      step( solve( !KD( $R ) ▶₀ #vk.4 ) )
+                        case Provision_Pledge
+                        by step( contradiction /* impossible chain */ )
+                      next
+                        case Registrar_RVR
+                        step( solve( (#vl.2, 0) ~~> (#vk.4, 0) ) )
+                          case d_0_fst
+                          step( solve( (#vr.12, 0) ~~> (#vk.4, 0) ) )
+                            case d_0_fst
+                            by step( contradiction /* impossible chain */ )
+                          next
+                            case d_0_snd
+                            step( solve( (#vr.13, 0) ~~> (#vk.4, 0) ) )
+                              case d_0_fst
+                              step( solve( Link( $R.1, pk(x), <P.1, nv.1, $R.1, pi>,
+                                                 sign(<P.1, nv.1, $R.1, pi>, x)
+                                           ) ▶₀ #vr.11 ) )
+                                case Challenge_PVR
+                                by step( contradiction /* impossible chain */ )
+                              next
+                                case Onboard_PVR
+                                by step( contradiction /* impossible chain */ )
+                              qed
+                            next
+                              case d_0_snd
+                              step( solve( Link( $R.1, pk(x), <P.1, nv.1, $R.1, pi>,
+                                                 sign(<P.1, nv.1, $R.1, pi>, x)
+                                           ) ▶₀ #vr.11 ) )
+                                case Challenge_PVR
+                                by step( contradiction /* impossible chain */ )
+                              next
+                                case Onboard_PVR
+                                by step( contradiction /* impossible chain */ )
+                              qed
+                            next
+                              case d_1_2_verifyProof_prove
+                              by step( contradiction /* impossible chain */ )
+                            qed
+                          qed
+                        next
+                          case d_0_snd
+                          step( solve( (#vr.12, 0) ~~> (#vk.4, 0) ) )
+                            case d_0_verify
+                            by step( contradiction /* impossible chain */ )
+                          qed
+                        qed
+                      next
+                        case Setup_CRS
+                        by step( contradiction /* impossible chain */ )
+                      next
+                        case Setup_Registrar
+                        by step( contradiction /* impossible chain */ )
+                      next
+                        case Setup_Set
+                        by step( contradiction /* impossible chain */ )
+                      qed
+                    next
+                      case pub
+                      step( solve( !KU( true ) @ #vk.5 ) )
+                        case c_true
+                        step( solve( !KU( prove(~crs, <acc(~s), ~nv, $R>, tok(~s, ~u), ~rnd)
+                                     ) @ #vk.6 ) )
+                          case Registrar_RVR
+                          MIRRORED
+                        next
+                          case c_prove
+                          by step( solve( !KU( ~rnd ) @ #vk.11 ) )
+                        qed
+                      next
+                        case coerce
+                        step( solve( !KD( true ) ▶₀ #vk.5 ) )
+                          case Provision_Pledge
+                          by step( contradiction /* impossible chain */ )
+                        next
+                          case Registrar_RVR
+                          step( solve( (#vl.2, 0) ~~> (#vk.5, 0) ) )
+                            case d_0_fst
+                            step( solve( (#vr.12, 0) ~~> (#vk.5, 0) ) )
+                              case d_0_fst
+                              by step( contradiction /* impossible chain */ )
+                            next
+                              case d_0_snd
+                              step( solve( (#vr.13, 0) ~~> (#vk.5, 0) ) )
+                                case d_0_fst
+                                step( solve( Link( $R.1, pk(x), <P.1, nv.1, $R.1, pi>,
+                                                   sign(<P.1, nv.1, $R.1, pi>, x)
+                                             ) ▶₀ #vr.11 ) )
+                                  case Challenge_PVR
+                                  by step( contradiction /* impossible chain */ )
+                                next
+                                  case Onboard_PVR
+                                  by step( contradiction /* impossible chain */ )
+                                qed
+                              next
+                                case d_0_snd
+                                step( solve( Link( $R.1, pk(x), <P.1, nv.1, $R.1, pi>,
+                                                   sign(<P.1, nv.1, $R.1, pi>, x)
+                                             ) ▶₀ #vr.11 ) )
+                                  case Challenge_PVR
+                                  by step( contradiction /* impossible chain */ )
+                                next
+                                  case Onboard_PVR
+                                  by step( contradiction /* impossible chain */ )
+                                qed
+                              next
+                                case d_1_2_verifyProof_prove
+                                by step( contradiction /* impossible chain */ )
+                              qed
+                            qed
+                          next
+                            case d_0_snd
+                            step( solve( (#vr.12, 0) ~~> (#vk.5, 0) ) )
+                              case d_0_verify
+                              by step( contradiction /* impossible chain */ )
+                            qed
+                          qed
+                        next
+                          case Setup_CRS
+                          by step( contradiction /* impossible chain */ )
+                        next
+                          case Setup_Registrar
+                          by step( contradiction /* impossible chain */ )
+                        next
+                          case Setup_Set
+                          by step( contradiction /* impossible chain */ )
+                        qed
+                      qed
+                    qed
+                  next
+                    case c_pk
+                    by step( solve( !KU( ~skR ) @ #vk.7 ) )
+                  qed
+                qed
+              qed
+            qed
+          qed
+        next
+          case sign
+          step( solve( Link( $R, pk(x), <P, nv, $R, pi>, sign(<P, nv, $R, pi>, x)
+                       ) ▶₀ #vr ) )
+            case Challenge_PVR
+            step( solve( !Registrar( $R, ~skR ) ▶₁ #vr ) )
+              case Setup_Registrar
+              step( solve( !KU( sign(<$R, ~nv, 
+                                      prove(~crs, <acc(~s), ~nv, $R>, tok(~s, ~u1), ~rnd)>,
+                                     ~skR)
+                           ) @ #vk ) )
+                case Registrar_RVR
+                MIRRORED
+              next
+                case c_sign
+                by step( solve( !KU( ~skR ) @ #vk.3 ) )
+              qed
+            qed
+          next
+            case Onboard_PVR
+            step( solve( !Registrar( $R, ~skR ) ▶₁ #vr ) )
+              case Setup_Registrar
+              step( solve( !KU( sign(<$R, ~nv, 
+                                      prove(~crs, <acc(~s), ~nv, $R>, tok(~s, ~u), ~rnd)>,
+                                     ~skR)
+                           ) @ #vk ) )
+                case Registrar_RVR
+                MIRRORED
+              next
+                case c_sign
+                by step( solve( !KU( ~skR ) @ #vk.3 ) )
+              qed
+            qed
+          qed
+        qed
+      next
+        case pair
+        step( solve( Link( $R, pk(x), <P, nv, $R, pi>, sign(<P, nv, $R, pi>, x)
+                     ) ▶₀ #vr ) )
+          case Challenge_PVR
+          step( solve( !Registrar( $R, ~skR ) ▶₁ #vr ) )
+            case Setup_Registrar
+            step( solve( !KU( ~nv ) @ #vk.4 ) )
+              case Registrar_RVR
+              step( solve( !KU( sign(<$R, ~nv, 
+                                      prove(~crs, <acc(~s), ~nv, $R>, tok(~s, ~u1), ~rnd)>,
+                                     ~skR)
+                           ) @ #vk.6 ) )
+                case Registrar_RVR
+                step( solve( !KU( $R ) @ #vk.5 ) )
+                  case coerce
+                  step( solve( !KD( $R ) ▶₀ #vk.5 ) )
+                    case Provision_Pledge
+                    by step( contradiction /* impossible chain */ )
+                  next
+                    case Registrar_RVR
+                    step( solve( (#vl.1, 0) ~~> (#vk.5, 0) ) )
+                      case d_0_fst
+                      step( solve( (#vr.12, 0) ~~> (#vk.5, 0) ) )
+                        case d_0_fst
+                        by step( contradiction /* impossible chain */ )
+                      next
+                        case d_0_snd
+                        step( solve( (#vr.13, 0) ~~> (#vk.5, 0) ) )
+                          case d_0_fst
+                          step( solve( Link( $R.1, pk(x), <P, nv.1, $R.1, pi>,
+                                             sign(<P, nv.1, $R.1, pi>, x)
+                                       ) ▶₀ #vr.11 ) )
+                            case Challenge_PVR
+                            by step( contradiction /* impossible chain */ )
+                          next
+                            case Onboard_PVR
+                            by step( contradiction /* impossible chain */ )
+                          qed
+                        next
+                          case d_0_snd
+                          step( solve( Link( $R.1, pk(x), <P, nv.1, $R.1, pi>,
+                                             sign(<P, nv.1, $R.1, pi>, x)
+                                       ) ▶₀ #vr.11 ) )
+                            case Challenge_PVR
+                            by step( contradiction /* impossible chain */ )
+                          next
+                            case Onboard_PVR
+                            by step( contradiction /* impossible chain */ )
+                          qed
+                        next
+                          case d_1_2_verifyProof_prove
+                          by step( contradiction /* impossible chain */ )
+                        qed
+                      qed
+                    next
+                      case d_0_snd
+                      step( solve( (#vr.12, 0) ~~> (#vk.5, 0) ) )
+                        case d_0_verify
+                        by step( contradiction /* impossible chain */ )
+                      qed
+                    qed
+                  next
+                    case Setup_CRS
+                    by step( contradiction /* impossible chain */ )
+                  next
+                    case Setup_Registrar
+                    by step( contradiction /* impossible chain */ )
+                  next
+                    case Setup_Set
+                    by step( contradiction /* impossible chain */ )
+                  qed
+                next
+                  case pub
+                  step( solve( !KU( prove(~crs, <acc(~s), ~nv, $R>, tok(~s, ~u1), ~rnd)
+                               ) @ #vk.6 ) )
+                    case Registrar_RVR
+                    MIRRORED
+                  next
+                    case c_prove
+                    by step( solve( !KU( ~rnd ) @ #vk.11 ) )
+                  qed
+                qed
+              next
+                case c_sign
+                by step( solve( !KU( ~skR ) @ #vk.7 ) )
+              qed
+            qed
+          qed
+        next
+          case Onboard_PVR
+          step( solve( !Registrar( $R, ~skR ) ▶₁ #vr ) )
+            case Setup_Registrar
+            step( solve( !KU( ~nv ) @ #vk.4 ) )
+              case Registrar_RVR
+              step( solve( !KU( sign(<$R, ~nv, 
+                                      prove(~crs, <acc(~s), ~nv, $R>, tok(~s, ~u), ~rnd)>,
+                                     ~skR)
+                           ) @ #vk.6 ) )
+                case Registrar_RVR
+                step( solve( !KU( $R ) @ #vk.5 ) )
+                  case coerce
+                  step( solve( !KD( $R ) ▶₀ #vk.5 ) )
+                    case Provision_Pledge
+                    by step( contradiction /* impossible chain */ )
+                  next
+                    case Registrar_RVR
+                    step( solve( (#vl.1, 0) ~~> (#vk.5, 0) ) )
+                      case d_0_fst
+                      step( solve( (#vr.11, 0) ~~> (#vk.5, 0) ) )
+                        case d_0_fst
+                        by step( contradiction /* impossible chain */ )
+                      next
+                        case d_0_snd
+                        step( solve( (#vr.12, 0) ~~> (#vk.5, 0) ) )
+                          case d_0_fst
+                          step( solve( Link( $R.1, pk(x), <P.1, nv.1, $R.1, pi>,
+                                             sign(<P.1, nv.1, $R.1, pi>, x)
+                                       ) ▶₀ #vr.10 ) )
+                            case Challenge_PVR
+                            by step( contradiction /* impossible chain */ )
+                          next
+                            case Onboard_PVR
+                            by step( contradiction /* impossible chain */ )
+                          qed
+                        next
+                          case d_0_snd
+                          step( solve( Link( $R.1, pk(x), <P.1, nv.1, $R.1, pi>,
+                                             sign(<P.1, nv.1, $R.1, pi>, x)
+                                       ) ▶₀ #vr.10 ) )
+                            case Challenge_PVR
+                            by step( contradiction /* impossible chain */ )
+                          next
+                            case Onboard_PVR
+                            by step( contradiction /* impossible chain */ )
+                          qed
+                        next
+                          case d_1_2_verifyProof_prove
+                          by step( contradiction /* impossible chain */ )
+                        qed
+                      qed
+                    next
+                      case d_0_snd
+                      step( solve( (#vr.11, 0) ~~> (#vk.5, 0) ) )
+                        case d_0_verify
+                        by step( contradiction /* impossible chain */ )
+                      qed
+                    qed
+                  next
+                    case Setup_CRS
+                    by step( contradiction /* impossible chain */ )
+                  next
+                    case Setup_Registrar
+                    by step( contradiction /* impossible chain */ )
+                  next
+                    case Setup_Set
+                    by step( contradiction /* impossible chain */ )
+                  qed
+                next
+                  case pub
+                  step( solve( !KU( prove(~crs, <acc(~s), ~nv, $R>, tok(~s, ~u), ~rnd)
+                               ) @ #vk.6 ) )
+                    case Registrar_RVR
+                    MIRRORED
+                  next
+                    case c_prove
+                    by step( solve( !KU( ~rnd ) @ #vk.11 ) )
+                  qed
+                qed
+              next
+                case c_sign
+                by step( solve( !KU( ~skR ) @ #vk.7 ) )
+              qed
+            qed
+          qed
+        qed
+      qed
+    next
+      case Setup_CRS
+      step( solve( (#vl, 0) ~~> (#i, 1) ) )
+        case Var_fresh_crs
+        step( solve( !KU( ~crs ) @ #vk ) )
+          case Setup_CRS
+          MIRRORED
+        qed
+      qed
+    next
+      case Setup_Registrar
+      step( solve( (#vl, 0) ~~> (#i, 1) ) )
+        case pk
+        step( solve( !KU( pk(~skR) ) @ #vk ) )
+          case Setup_Registrar
+          MIRRORED
+        next
+          case c_pk
+          by step( solve( !KU( ~skR ) @ #vk.1 ) )
+        qed
+      qed
+    next
+      case Setup_Set
+      step( solve( (#vl, 0) ~~> (#i, 1) ) )
+        case Var_fresh_s
+        step( solve( !KU( ~s ) @ #vk ) )
+          case Setup_Set
+          MIRRORED
+        qed
+      qed
+    qed
+  qed
+next
+  case Rule_Onboard_PVR
+  backward-search
+    case LHS
+    step( simplify )
+    step( solve( !CRS( ~crs ) ▶₂ #i ) )
+      case Setup_CRS
+      step( solve( !Pledge( $P, ~skP, ~s, ~u ) ▶₃ #i ) )
+        case Provision_Pledge
+        MIRRORED
+      qed
+    qed
+  next
+    case RHS
+    step( simplify )
+    step( solve( !CRS( ~crs ) ▶₂ #i ) )
+      case Setup_CRS
+      step( solve( !Pledge( $P, ~skP, ~s, ~u ) ▶₃ #i ) )
+        case Provision_Pledge
+        MIRRORED
+      qed
+    qed
+  qed
+next
+  case Rule_Provision_Pledge
+  backward-search
+    case LHS
+    step( simplify )
+    step( solve( !Set( ~s ) ▶₂ #i ) )
+      case Setup_Set
+      MIRRORED
+    qed
+  next
+    case RHS
+    step( simplify )
+    step( solve( !Set( ~s ) ▶₂ #i ) )
+      case Setup_Set
+      MIRRORED
+    qed
+  qed
+next
+  case Rule_Registrar_RVR
+  backward-search
+    case LHS
+    step( simplify )
+    step( solve( Link( $R, pk(x), <P, nv, $R, pi>, sign(<P, nv, $R, pi>, x)
+                 ) ▶₀ #i ) )
+      case Challenge_PVR
+      step( solve( !Registrar( $R, ~skR ) ▶₁ #i ) )
+        case Setup_Registrar
+        MIRRORED
+      qed
+    next
+      case Onboard_PVR
+      step( solve( !Registrar( $R, ~skR ) ▶₁ #i ) )
+        case Setup_Registrar
+        MIRRORED
+      qed
+    qed
+  next
+    case RHS
+    step( simplify )
+    step( solve( Link( $R, pk(x), <P, nv, $R, pi>, sign(<P, nv, $R, pi>, x)
+                 ) ▶₀ #i ) )
+      case Challenge_PVR
+      step( solve( !Registrar( $R, ~skR ) ▶₁ #i ) )
+        case Setup_Registrar
+        MIRRORED
+      qed
+    next
+      case Onboard_PVR
+      step( solve( !Registrar( $R, ~skR ) ▶₁ #i ) )
+        case Setup_Registrar
+        MIRRORED
+      qed
+    qed
+  qed
+next
+  case Rule_Send
+  backward-search
+    case LHS
+    step( simplify )
+    MIRRORED
+  next
+    case RHS
+    step( simplify )
+    MIRRORED
+  qed
+next
+  case Rule_Setup_CRS
+  backward-search
+    case LHS
+    step( simplify )
+    MIRRORED
+  next
+    case RHS
+    step( simplify )
+    MIRRORED
+  qed
+next
+  case Rule_Setup_Registrar
+  backward-search
+    case LHS
+    step( simplify )
+    MIRRORED
+  next
+    case RHS
+    step( simplify )
+    MIRRORED
+  qed
+next
+  case Rule_Setup_Set
+  backward-search
+    case LHS
+    step( simplify )
+    MIRRORED
+  next
+    case RHS
+    step( simplify )
+    MIRRORED
+  qed
+qed
+
+/* All wellformedness checks were successful. */
+
+/*
+Generated from:
+Tamarin version 1.12.0
+Maude version 2.7.1
+Git revision: 82780bbaf3328a45f624ddb41e51bf75425f851c (with uncommited changes), branch: master
+Compiled at: 2026-03-07 14:22:39.174278293 UTC
+*/
+
+end
+
+==============================================================================
+summary of summaries:
+
+analyzed: ZK_BRSKI_unlink.spthy
+
+  processing time: 20.04s
+  
+  RHS :  challenge_reaches_masa (exists-trace): verified (7 steps)
+  LHS :  challenge_reaches_masa (exists-trace): verified (7 steps)
+  DiffLemma:  Observational_equivalence : verified (1359 steps)
+
+==============================================================================

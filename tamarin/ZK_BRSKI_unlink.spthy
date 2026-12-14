@@ -1,0 +1,103 @@
+theory ZK_BRSKI_unlink
+begin
+
+/*
+  Pledge unlinkability of ZK-BRSKI (Definition "Pledge Unlinkability" of the paper)
+  as observational equivalence.
+
+  Left system:  P_0 onboards in the challenge run.   Right system: P_1 does.
+
+  The adversary is the manufacturer/MASA. It owns the set, knows the token and the
+  IDevID key of every pledge, and receives every RVR. It does not see the link
+  between pledge and registrar (fact Link). The registrars are honest.
+
+  This is a separate game model, not ZK_BRSKI.spthy with diff terms. It keeps the PVR,
+  the registrar step and the RVR, and leaves out the TLS handshake, the certificate
+  chains and the voucher.
+
+    tamarin-prover --diff --prove ZK_BRSKI_unlink.spthy
+        Observational_equivalence: verified
+
+    tamarin-prover --diff --prove -D=LEAK ZK_BRSKI_unlink.spthy
+        sanity check, the token is sent in place of the proof: falsified
+*/
+
+builtins: signing
+
+// tok(s,u): membership token of element u in the set with secret s; acc(s): its accumulator.
+// prove(crs, x, w, rnd): proof for the statement x = <acc(s), ctx> from the witness w
+// with randomness rnd, where ctx is the run context. No equation extracts w from a proof.
+functions: prove/4, verifyProof/3, correctProof/0, acc/1, tok/2
+equations:
+    verifyProof(crs, <acc(s), ctx>, prove(crs, <acc(s), ctx>, tok(s, u), rnd)) = correctProof
+
+// What the pledge puts in the `membership-proof` field of the PVR. With -D=LEAK it is
+// the token itself, to check that the equivalence fails when the field depends on the pledge.
+#ifdef LEAK
+macros: membershipProof(crs, x, w, rnd) = w
+#else
+macros: membershipProof(crs, x, w, rnd) = prove(crs, x, w, rnd)
+#endif
+
+restriction Equality:
+    "All x y #i. Eq(x, y) @ i ==> x = y"
+
+/* Challenger: public parameters and registrar keys */
+
+rule Setup_CRS:
+    [ Fr(~crs) ] --> [ !CRS(~crs), Out(~crs) ]
+
+rule Setup_Registrar:
+    [ Fr(~skR) ] --> [ !Registrar($R, ~skR), Out(pk(~skR)) ]
+
+/* Adversary: the manufacturer generates the set and provisions every pledge */
+
+rule Setup_Set:
+    [ Fr(~s) ] --> [ !Set(~s), Out(~s) ]
+
+rule Provision_Pledge:
+    [ Fr(~u), Fr(~skP), !Set(~s) ]
+    -->
+    [ !Pledge($P, ~skP, ~s, ~u), Out(<~u, ~skP>) ]
+
+/* Onboarding query: a pledge and a registrar of the adversary's choice */
+
+rule Onboard_PVR:
+    let ctx = <~nv, $R>
+        pi  = membershipProof(~crs, <acc(~s), ctx>, tok(~s, ~u), ~rnd)
+        PVR = <$P, ~nv, $R, pi>
+    in
+    [ Fr(~nv), Fr(~rnd), !CRS(~crs), !Pledge($P, ~skP, ~s, ~u) ]
+    --[ Onboard($P, $R) ]->
+    [ Link($R, pk(~skP), PVR, sign(PVR, ~skP)) ]
+
+/* Challenge: two pledges with tokens for the same set, P_b onboards */
+
+rule Challenge_PVR:
+    let ctx = <~nv, $R>
+        pi  = membershipProof(~crs, <acc(~s), ctx>, tok(~s, diff(~u0, ~u1)), ~rnd)
+        PVR = <diff($P0, $P1), ~nv, $R, pi>
+    in
+    [ Fr(~nv), Fr(~rnd), !CRS(~crs),
+      !Pledge($P0, ~skP0, ~s, ~u0), !Pledge($P1, ~skP1, ~s, ~u1) ]
+    --[ Challenge($R) ]->
+    [ Link($R, diff(pk(~skP0), pk(~skP1)), PVR, sign(PVR, diff(~skP0, ~skP1))) ]
+
+/* Registrar: verifies the signature of the PVR with the IDevID key, and forwards only
+   the nonce and the proof in the RVR (rules R5 and R6 of ZK_BRSKI.spthy). $R stands
+   for the registrar certificate. The RVR goes to the MASA, that is, to the adversary. */
+
+rule Registrar_RVR:
+    let PVR = <P, nv, $R, pi>
+        RVR = <$R, nv, pi>
+    in
+    [ Link($R, pkP, PVR, sig), !Registrar($R, ~skR) ]
+    --[ Eq(verify(sig, PVR, pkP), true), RVR_Sent($R) ]->
+    [ Out(<RVR, sign(RVR, ~skR)>) ]
+
+/* The game is not vacuous: a challenge RVR reaches the MASA */
+
+lemma challenge_reaches_masa: exists-trace
+    "Ex R #i #j. Challenge(R) @ i & RVR_Sent(R) @ j & #i < #j"
+
+end

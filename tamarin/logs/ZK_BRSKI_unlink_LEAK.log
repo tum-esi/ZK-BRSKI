@@ -1,0 +1,263 @@
+maude tool: 'maude'
+ checking version: 2.7.1. OK.
+ checking installation: OK.
+diffLemma
+[Theory ZK_BRSKI_unlink] Theory loaded
+[Theory ZK_BRSKI_unlink] Theory translated
+[Theory ZK_BRSKI_unlink] Derivation checks started
+[Saturating Sources] Step 1 (Max 5)
+[Saturating Sources] Done
+[Saturating Sources] Step 1 (Max 5)
+[Saturating Sources] Done
+[Saturating Sources] Step 1 (Max 5)
+[Saturating Sources] Done
+[Saturating Sources] Step 1 (Max 5)
+[Saturating Sources] Done
+[Saturating Sources] Step 1 (Max 5)
+[Saturating Sources] Done
+[Saturating Sources] Step 1 (Max 5)
+[Saturating Sources] Done
+[Saturating Sources] Step 1 (Max 5)
+[Saturating Sources] Done
+[Theory ZK_BRSKI_unlink] Derivation checks ended
+[Theory ZK_BRSKI_unlink] Theory closed
+[Saturating Sources] Step 1 (Max 5)
+[Saturating Sources] Step 1 (Max 5)
+[Saturating Sources] Step 1 (Max 5)
+[Saturating Sources] Done
+[Saturating Sources] Done
+[Saturating Sources] Done
+[Saturating Sources] Step 1 (Max 5)
+[Saturating Sources] Done
+theory ZK_BRSKI_unlink
+
+begin
+
+// Function signature and definition of the equational theory E
+
+functions: acc/1, correctProof/0, fst/1, pair/2, pk/1, prove/4, sign/2,
+           snd/1, tok/2, true/0, verify/3, verifyProof/3
+equations:
+    fst(<x.1, x.2>) = x.1,
+    snd(<x.1, x.2>) = x.2,
+    verify(sign(x.1, x.2), x.1, pk(x.2)) = true,
+    verifyProof(crs, <acc(s), ctx>,
+                prove(crs, <acc(s), ctx>, tok(s, u), rnd))
+  = correctProof
+
+macros: membershipProof( crs, x, w, rnd ) =  w
+
+rule (modulo E) Challenge_PVR:
+   [
+   Fr( ~nv ), Fr( ~rnd ), !CRS( ~crs ), !Pledge( $P0, ~skP0, ~s, ~u0 ),
+   !Pledge( $P1, ~skP1, ~s, ~u1 )
+   ]
+  --[ Challenge( $R ) ]->
+   [
+   Link( $R, diff(pk(~skP0), pk(~skP1)),
+         <diff($P0, $P1), ~nv, $R, 
+          membershipProof(~crs, <acc(~s), ~nv, $R>, tok(~s, diff(~u0, ~u1)), ~rnd)
+         >,
+         sign(<diff($P0, $P1), ~nv, $R, 
+               membershipProof(~crs, <acc(~s), ~nv, $R>, tok(~s, diff(~u0, ~u1)), ~rnd)
+              >,
+              diff(~skP0, ~skP1))
+   )
+   ]
+ left
+  rule (modulo E) Challenge_PVR:
+     [
+     Fr( ~nv ), Fr( ~rnd ), !CRS( ~crs ), !Pledge( $P0, ~skP0, ~s, ~u0 ),
+     !Pledge( $P1, ~skP1, ~s, ~u1 )
+     ]
+    --[ Challenge( $R ) ]->
+     [
+     Link( $R, pk(~skP0), <$P0, ~nv, $R, tok(~s, ~u0)>,
+           sign(<$P0, ~nv, $R, tok(~s, ~u0)>, ~skP0)
+     )
+     ]
+ right
+  rule (modulo E) Challenge_PVR:
+     [
+     Fr( ~nv ), Fr( ~rnd ), !CRS( ~crs ), !Pledge( $P0, ~skP0, ~s, ~u0 ),
+     !Pledge( $P1, ~skP1, ~s, ~u1 )
+     ]
+    --[ Challenge( $R ) ]->
+     [
+     Link( $R, pk(~skP1), <$P1, ~nv, $R, tok(~s, ~u1)>,
+           sign(<$P1, ~nv, $R, tok(~s, ~u1)>, ~skP1)
+     )
+     ]
+
+rule (modulo E) Onboard_PVR:
+   [ Fr( ~nv ), Fr( ~rnd ), !CRS( ~crs ), !Pledge( $P, ~skP, ~s, ~u ) ]
+  --[ Onboard( $P, $R ) ]->
+   [
+   Link( $R, pk(~skP),
+         <$P, ~nv, $R, 
+          membershipProof(~crs, <acc(~s), ~nv, $R>, tok(~s, ~u), ~rnd)>,
+         sign(<$P, ~nv, $R, 
+               membershipProof(~crs, <acc(~s), ~nv, $R>, tok(~s, ~u), ~rnd)>,
+              ~skP)
+   )
+   ]
+ left
+  rule (modulo E) Onboard_PVR:
+     [ Fr( ~nv ), Fr( ~rnd ), !CRS( ~crs ), !Pledge( $P, ~skP, ~s, ~u ) ]
+    --[ Onboard( $P, $R ) ]->
+     [
+     Link( $R, pk(~skP), <$P, ~nv, $R, tok(~s, ~u)>,
+           sign(<$P, ~nv, $R, tok(~s, ~u)>, ~skP)
+     )
+     ]
+ right
+  rule (modulo E) Onboard_PVR:
+     [ Fr( ~nv ), Fr( ~rnd ), !CRS( ~crs ), !Pledge( $P, ~skP, ~s, ~u ) ]
+    --[ Onboard( $P, $R ) ]->
+     [
+     Link( $R, pk(~skP), <$P, ~nv, $R, tok(~s, ~u)>,
+           sign(<$P, ~nv, $R, tok(~s, ~u)>, ~skP)
+     )
+     ]
+
+rule (modulo E) Provision_Pledge:
+   [ Fr( ~u ), Fr( ~skP ), !Set( ~s ) ]
+  -->
+   [ !Pledge( $P, ~skP, ~s, ~u ), Out( <~u, ~skP> ) ]
+
+rule (modulo E) Registrar_RVR:
+   [ Link( $R, pkP, <P, nv, $R, pi>, sig ), !Registrar( $R, ~skR ) ]
+  --[ Eq( verify(sig, <P, nv, $R, pi>, pkP), true ), RVR_Sent( $R ) ]->
+   [ Out( <<$R, nv, pi>, sign(<$R, nv, pi>, ~skR)> ) ]
+
+rule (modulo E) Setup_CRS:
+   [ Fr( ~crs ) ] --> [ !CRS( ~crs ), Out( ~crs ) ]
+
+rule (modulo E) Setup_Registrar:
+   [ Fr( ~skR ) ] --> [ !Registrar( $R, ~skR ), Out( pk(~skR) ) ]
+
+rule (modulo E) Setup_Set:
+   [ Fr( ~s ) ] --> [ !Set( ~s ), Out( ~s ) ]
+
+restriction Equality [right]:
+  "∀ x y #i. (Eq( x, y ) @ #i) ⇒ (x = y)"
+  // safety formula
+
+restriction Equality [left]:
+  "∀ x y #i. (Eq( x, y ) @ #i) ⇒ (x = y)"
+  // safety formula
+
+lemma challenge_reaches_masa [right]:
+  exists-trace
+  "∃ R #i #j. ((Challenge( R ) @ #i) ∧ (RVR_Sent( R ) @ #j)) ∧ (#i < #j)"
+/*
+guarded formula characterizing all satisfying traces:
+"∃ R #i #j. (Challenge( R ) @ #i) ∧ (RVR_Sent( R ) @ #j) ∧ #i < #j"
+*/
+simplify
+solve( !CRS( ~crs ) ▶₂ #i )
+  case Setup_CRS
+  solve( !Pledge( $P0, ~skP0, ~s, ~u0 ) ▶₃ #i )
+    case Provision_Pledge
+    solve( !Pledge( $P1, ~skP1, ~s, ~u1 ) ▶₄ #i )
+      case Provision_Pledge
+      solve( Link( $R, pk(x), <P, nv.1, $R, pi>, sign(<P, nv.1, $R, pi>, x)
+             ) ▶₀ #j )
+        case Challenge_PVR
+        solve( !Registrar( $R, ~skR ) ▶₁ #j )
+          case Setup_Registrar
+          SOLVED // trace found
+        qed
+      qed
+    qed
+  qed
+qed
+
+lemma challenge_reaches_masa [left]:
+  exists-trace
+  "∃ R #i #j. ((Challenge( R ) @ #i) ∧ (RVR_Sent( R ) @ #j)) ∧ (#i < #j)"
+/*
+guarded formula characterizing all satisfying traces:
+"∃ R #i #j. (Challenge( R ) @ #i) ∧ (RVR_Sent( R ) @ #j) ∧ #i < #j"
+*/
+simplify
+solve( !CRS( ~crs ) ▶₂ #i )
+  case Setup_CRS
+  solve( !Pledge( $P0, ~skP0, ~s, ~u0 ) ▶₃ #i )
+    case Provision_Pledge
+    solve( !Pledge( $P1, ~skP1, ~s, ~u1 ) ▶₄ #i )
+      case Provision_Pledge
+      solve( Link( $R, pk(x), <P, nv.1, $R, pi>, sign(<P, nv.1, $R, pi>, x)
+             ) ▶₀ #j )
+        case Challenge_PVR
+        solve( !Registrar( $R, ~skR ) ▶₁ #j )
+          case Setup_Registrar
+          SOLVED // trace found
+        qed
+      qed
+    qed
+  qed
+qed
+
+diffLemma Observational_equivalence:
+rule-equivalence
+  case Rule_Destrd_0_verify
+  backward-search
+    case LHS
+    step( simplify )
+    step( solve( !KD( sign(x, x.1) ) ▶₀ #i ) )
+      case Registrar_RVR
+      step( solve( (#vl, 0) ~~> (#i, 0) ) )
+        case d_0_snd
+        step( solve( (#vr.1, 0) ~~> (#i, 0) ) )
+          case sign
+          step( solve( Link( $R, pk(x), <P, nv, $R, pi>, sign(<P, nv, $R, pi>, x)
+                       ) ▶₀ #vr ) )
+            case Challenge_PVR
+            step( solve( !Registrar( $R, ~skR ) ▶₁ #vr ) )
+              case Setup_Registrar
+              step( solve( !KU( ~nv ) @ #vk.4 ) )
+                case Registrar_RVR
+                step( solve( !KU( pk(~skR) ) @ #vk.3 ) )
+                  case Setup_Registrar
+                  step( solve( !KU( $R ) @ #vk.4 ) )
+                    case pub
+                    step( solve( !KU( tok(~s, ~u0) ) @ #vk.5 ) )
+                      case Registrar_RVR_case_1
+                      by ATTACK // trace found
+                    qed
+                  qed
+                qed
+              qed
+            qed
+          qed
+        qed
+      qed
+    qed
+  qed
+qed
+
+/* All wellformedness checks were successful. */
+
+/*
+Generated from:
+Tamarin version 1.12.0
+Maude version 2.7.1
+Git revision: 82780bbaf3328a45f624ddb41e51bf75425f851c (with uncommited changes), branch: master
+Compiled at: 2026-03-07 14:22:39.174278293 UTC
+*/
+
+end
+
+==============================================================================
+summary of summaries:
+
+analyzed: ZK_BRSKI_unlink.spthy
+
+  processing time: 3.09s
+  
+  RHS :  challenge_reaches_masa (exists-trace): verified (7 steps)
+  LHS :  challenge_reaches_masa (exists-trace): verified (7 steps)
+  DiffLemma:  Observational_equivalence : falsified - found trace (13 steps)
+
+==============================================================================
